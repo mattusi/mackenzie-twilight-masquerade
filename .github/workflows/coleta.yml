@@ -1,0 +1,46 @@
+name: Coleta diária TWM
+
+on:
+  schedule:
+    - cron: '27 20 * * *'
+  workflow_dispatch:
+    inputs:
+      somente_rebuild:
+        description: Reconstruir com o bruto disponível sem consultar o TCGCSV
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: coleta-twm
+  cancel-in-progress: false
+
+jobs:
+  lakehouse:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    env:
+      S3_ACCESS_KEY: ${{ secrets.S3_ACCESS_KEY }}
+      S3_SECRET_KEY: ${{ secrets.S3_SECRET_KEY }}
+      PYTHONPATH: src
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: '3.12'
+      - run: uv sync --locked --no-dev
+      - name: Coletar e publicar
+        if: ${{ !inputs.somente_rebuild }}
+        run: |
+          for delay in 0 45 90; do
+            sleep "$delay"
+            if uv run --no-dev --locked python -m tcg executar --publicar; then
+              exit 0
+            fi
+          done
+          exit 1
+      - name: Publicar a partir do bruto disponível
+        if: ${{ inputs.somente_rebuild }}
+        run: uv run --no-dev --locked python -m tcg reconstruir --publicar
