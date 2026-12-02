@@ -1,0 +1,10 @@
+# Tarefas
+
+| Tarefa | Requisitos | Verificação |
+| --- | --- | --- |
+| T-01 · Coletar fontes e guardar bruto | RF-01, RF-02 | Testes de retentativa, VCR e recusa de overwrite em MinIO |
+| T-02 · Validar e tipar silver | RF-03 | Testes de parser, quarentena e DESCRIBE Parquet |
+| T-03 · Montar fatos e dimensões | RF-04, RF-05, RNF-01 | Testes de grão, reprocessamento e PTAX em feriado |
+| T-04 · Responder às cinco perguntas | RF-06, RF-07 | Testes de índices, filtros, concentração e risco |
+| T-05 · Simular e publicar carteiras | RF-08 | Testes de composição, câmbio, taxa, preenchimento e CDI |
+| T-06 · Operar e verificar | RNF-02 | Job manual, testes no CI, clone limpo e evidências |
