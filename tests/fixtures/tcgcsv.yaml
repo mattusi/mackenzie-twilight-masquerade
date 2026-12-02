@@ -1,0 +1,60 @@
+{
+  "version": 1,
+  "interactions": [
+    {
+      "request": {
+        "body": null,
+        "headers": {
+          "User-Agent": [
+            "mackenzie-tcg-twm/1.0"
+          ]
+        },
+        "method": "GET",
+        "uri": "https://tcgcsv.com/tcgplayer/3/23473/products"
+      },
+      "response": {
+        "body": {
+          "string": "{\"success\": true, \"errors\": [], \"results\": [{\"productId\": 543843, \"name\": \"Twilight Masquerade Booster Pack\", \"imageUrl\": \"https://tcgplayer-cdn.tcgplayer.com/product/543843_200w.jpg\", \"groupId\": 23473, \"url\": \"https://www.tcgplayer.com/product/543843/pokemon-sv06-twilight-masquerade-twilight-masquerade-booster-pack\"}]}"
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "status": {
+          "code": 200,
+          "message": "OK"
+        }
+      }
+    },
+    {
+      "request": {
+        "body": null,
+        "headers": {
+          "User-Agent": [
+            "mackenzie-tcg-twm/1.0"
+          ]
+        },
+        "method": "GET",
+        "uri": "https://tcgcsv.com/tcgplayer/3/23473/prices"
+      },
+      "response": {
+        "body": {
+          "string": "{\"success\": true, \"errors\": [], \"results\": [{\"productId\": 543843, \"lowPrice\": 8.49, \"midPrice\": 9.99, \"highPrice\": 78.8, \"marketPrice\": 9.07, \"directLowPrice\": null, \"subTypeName\": \"Normal\"}]}"
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ],
+          "Last-Modified": [
+            "Wed, 02 Dec 2026 20:03:25 GMT"
+          ]
+        },
+        "status": {
+          "code": 200,
+          "message": "OK"
+        }
+      }
+    }
+  ]
+}

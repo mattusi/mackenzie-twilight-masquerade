@@ -1,0 +1,72 @@
+from datetime import date
+from pathlib import Path
+
+from botocore.exceptions import ClientError
+import pytest
+from urllib3.exceptions import ResponseError
+import vcr
+
+from tcg.collect import TCG, http_session, validate_response
+from tcg.storage import Lake
+
+
+def test_replay_tcgcsv_produto_preco_e_data():
+    """Cassete reduzido a um produto do bruto verificado de 02/12."""
+    fixture = Path(__file__).parent / "fixtures" / "tcgcsv.yaml"
+    day = date(2026, 12, 2)
+    with vcr.use_cassette(str(fixture), record_mode="none"), http_session() as session:
+        product = session.get(f"{TCG}/products")
+        price = session.get(f"{TCG}/prices")
+        validate_response(product, "tcgplayer", "products.json", day)
+        validate_response(price, "tcgplayer", "prices.json", day)
+        assert product.json()["results"][0]["productId"] == price.json()["results"][0]["productId"]
+        assert product.request.headers["User-Agent"] == "mackenzie-tcg-twm/1.0"
+        with pytest.raises(ValueError, match="ainda não publicou"):
+            validate_response(price, "tcgplayer", "prices.json", date(2026, 12, 3))
+
+
+def test_retenta_erro_transitorio_com_espera_crescente():
+    with http_session() as session:
+        retry = session.get_adapter(TCG).max_retries
+        assert retry.is_retry("GET", 503)
+        first = retry.increment("GET", TCG, error=ResponseError())
+        second = first.increment("GET", TCG, error=ResponseError())
+        third = second.increment("GET", TCG, error=ResponseError())
+        assert third.get_backoff_time() > second.get_backoff_time() > first.get_backoff_time()
+
+
+@pytest.mark.docker
+def test_minio_recusa_sobrescrita_e_condicao_de_corrida(monkeypatch):
+    import docker
+    from testcontainers.core.container import DockerContainer
+    from testcontainers.core.wait_strategies import HttpWaitStrategy
+
+    try:
+        with docker.from_env() as runtime:
+            runtime.ping()
+    except (docker.errors.DockerException, OSError):
+        pytest.skip("Daemon Docker indisponível")
+    access, secret = "admin", "minio-test-local"
+    container = (
+        DockerContainer("minio/minio:RELEASE.2025-04-22T22-12-26Z")
+        .with_env("MINIO_ROOT_USER", access)
+        .with_env("MINIO_ROOT_PASSWORD", secret)
+        .with_exposed_ports(9000)
+        .with_command("server /data")
+        .waiting_for(HttpWaitStrategy(9000, "/minio/health/live"))
+    )
+    with container as minio:
+        port = minio.get_exposed_port(9000)
+        lake = Lake(f"http://{minio.get_container_host_ip()}:{port}", access, secret, "us-east-1", "tcg")
+        lake.s3.create_bucket(Bucket=lake.bucket)
+        key = "raw/tcgplayer/group_id=23473/data=2026-12-02/prices.json"
+        assert lake.put_new(key, b"original")
+        assert not lake.put_new(key, b"alterado")
+        with monkeypatch.context() as race:
+            race.setattr(lake, "exists", lambda _: False)
+            assert not lake.put_new(key, b"alterado")
+        assert lake.read(key) == b"original"
+        with pytest.raises(ValueError, match="fora da partição"):
+            lake.put_new(key.replace("23473", "99999"), b"x")
+        with pytest.raises(ClientError):
+            lake.s3.put_object(Bucket=lake.bucket, Key=key, Body=b"x", IfNoneMatch="*")
