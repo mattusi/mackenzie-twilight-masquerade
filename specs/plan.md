@@ -1,0 +1,30 @@
+# Plano
+
+## C4 · contexto
+
+```mermaid
+flowchart LR
+  colecionador["Colecionador · pessoa"] --> sistema["Twilight Masquerade · sistema"]
+  sistema --> tcg["TCGCSV · sistema externo"]
+  sistema --> bcb["Banco Central · sistema externo"]
+  sistema --> rust["RustFS da turma · sistema externo"]
+  colegas["Colegas · produtores externos"] -->|Silvers e carteiras| rust
+```
+
+## C4 · contêineres
+
+```mermaid
+flowchart LR
+  actions["GitHub Actions · agendador"] --> cli["CLI Python · coleta e publicação"]
+  cli -->|HTTPS JSON| fontes["TCGCSV e Banco Central · externos"]
+  cli -->|S3| rust["RustFS da turma · bruto, silver, gold, carteiras"]
+  colegas["Silvers dos colegas · externas"] --> rust
+  rust -->|Parquet via httpfs| duckdb["DuckDB · esquema estrela"]
+  duckdb --> ui["Streamlit · cinco perguntas e carteira"]
+  ui --> pessoa["Colecionador"]
+```
+
+O job coleta o snapshot do dia e calcula as camadas derivadas. O rebuild
+local parte do bruto, valida o contrato e produz Parquets e um DuckDB.
+Metadados externos são lidos pelo DuckDB. O Streamlit pode reconstruir seu
+banco local para ler o estado mais recente.
