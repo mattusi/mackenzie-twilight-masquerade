@@ -27,7 +27,12 @@ flowchart LR
 O job coleta o snapshot do dia e calcula as camadas derivadas. O rebuild
 local parte do bruto, valida o contrato e produz Parquets e um DuckDB.
 Metadados externos são lidos pelo DuckDB. O Streamlit pode reconstruir seu
-banco local para ler o estado mais recente.
+banco local para ler o estado mais recente. Na publicação, `raw/`, os preços
+diários (`silver/preco_diario/.../data=.../preco.parquet`) e os snapshots
+diários da gold permanecem imutáveis; as tabelas derivadas cumulativas do
+contrato (`colecao.parquet`, `produto.parquet`, `cambio.parquet`, `cdi.parquet`
+e `gold_turma/carteira/.../carteira.parquet`) são atualizadas nas suas chaves
+canônicas únicas.
 
 ## Extensão de 02/12 · arquivo do TCGCSV
 

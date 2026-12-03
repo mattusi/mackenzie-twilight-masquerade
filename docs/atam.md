@@ -22,21 +22,38 @@ e a simulação automatizada de feriado, CDI atrasado e preço ausente.
 
 ## Riscos, sensibilidade e trade-offs
 
+### Riscos
+
 - Um snapshot perdido na fonte não é reconstituído pelo endpoint atual.
   A agenda tem folga após a atualização e falhas deixam lacunas visíveis
   (ADR 001).
-- O DuckDB usa um exemplar por produto para evitar somar acabamentos.
-  A ordem de preferência é uma escolha sensível em coleções com preços
-  muito diferentes por acabamento. As comparações entre coleções podem
-  ter menos dias que os históricos individuais (ADR 003).
-- O CDI de um dia útil aparece posteriormente. Atrasar a publicação da
-  carteira mantém o placar comum consistente, enquanto o painel local
-  explica o valor provisório (ADR 002 e ADR 004).
+- O CDI de sexta-feira é divulgado pelo BCB apenas no dia útil seguinte;
+  no fechamento de sábado `12/12`, as datas `11/12` e `12/12` podem ficar
+  provisórias até a publicação oficial (ADR 004).
+
+### Pontos de sensibilidade
+
 - A taxa de venda afeta a liquidação em proporção ao valor bruto dos
   ativos. CDI e dólar ficam iguais com ou sem taxa de venda. Com PTAX
   de compra menor que a de venda, aparece perda já no dia inicial do
   dólar. O painel mostra ambos os cenários (ADR 004).
-- Imutabilidade protege os colegas e simplifica reexecuções. Reparar um
-  Parquet já publicado na chave comum exige coordenação. A cópia local
-  pode ser reconstruída e os resultados inéditos podem ser publicados
-  separadamente (ADR 002).
+- O limiar de orçamento com unidades inteiras (R$ 1.000 no total e R$ 100
+  por carta na cesta) é sensível ao nível de preço de coleções lançadas em
+  2024: em TWM, o Booster Box e as dez cartas mais caras superam o teto por
+  item, deixando `selado` e `cesta_raras` 100% em caixa/CDI (ADR 004).
+- O DuckDB usa um exemplar por produto para evitar somar acabamentos.
+  A ordem de preferência é uma escolha sensível em coleções com preços
+  muito diferentes por acabamento (ADR 003).
+
+### Trade-offs
+
+- As comparações entre coleções em janela comum priorizam comparabilidade
+  em vez de extensão da série, podendo exibir menos dias que os históricos
+  individuais (ADR 003).
+- Atrasar a publicação da carteira até o CDI estar disponível preserva a
+  consistência do placar comum em troca de latência de um dia útil,
+  enquanto o painel local explica o valor provisório (ADR 002 e ADR 004).
+- Manter `raw/` e os snapshots diários imutáveis (`put_new`) enquanto
+  tabelas derivadas cumulativas são atualizadas nas chaves canônicas
+  (`put_derived`) preserva auditabilidade sem fragmentar o contrato comum
+  em múltiplos arquivos com hash (ADR 002).

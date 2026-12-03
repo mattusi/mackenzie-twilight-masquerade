@@ -1,8 +1,17 @@
 # ADR 002 · Rebuild e publicação
 
 O rebuild gera uma nova cópia local da silver e da gold com base no bruto.
-No bucket, a primeira publicação usa as chaves do contrato. Preços diários
-têm chave por dia. Produtos e datas de câmbio ou CDI inéditos entram em
-Parquet incremental da própria coleção. Metadados de produtos já publicados
-são estáveis para manter o grão compartilhado. Uma correção destrutiva
-exige autorização. A gold publicada tem snapshots datados para auditoria.
+No bucket, a escrita separa objetos imutáveis de tabelas derivadas cumulativas:
+
+- `put_new` (checagem HEAD + `IfNoneMatch="*"`): protege `raw/`, os arquivos
+  diários `silver/preco_diario/group_id=23473/data=.../preco.parquet`, a
+  `quarentena/` e os snapshots datados `gold/group_id=23473/data=.../*.parquet`.
+- `put_derived` (restrito a `silver/`, `gold/` e `gold_turma/` dentro de
+  `group_id=23473`, bloqueando qualquer escrita em `raw/` ou outra coleção):
+  atualiza os arquivos canônicos únicos exigidos pelo contrato comum
+  (`colecao.parquet`, `produto.parquet`, `cambio.parquet`, `cdi.parquet` e
+  `gold_turma/carteira/group_id=23473/carteira.parquet`) para que a leitura da
+  turma funcione tanto com curinga quanto pelo caminho exato do enunciado.
+
+Qualquer substituição de objeto já existente no bucket compartilhado exige
+autorização prévia do aluno (ver `AGENTS.md`).
