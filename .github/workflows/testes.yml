@@ -6,7 +6,17 @@ permissions:
   contents: read
 
 jobs:
-  pytest:
+  unidade-e-contrato:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: '3.12'
+      - run: uv sync --locked
+      - run: uv run --locked pytest -q -m 'not docker' --cov=src --cov-fail-under=80
+
+  integracao-minio:
     runs-on: ubuntu-latest
     timeout-minutes: 18
     steps:
@@ -15,7 +25,5 @@ jobs:
         with:
           python-version: '3.12'
       - run: uv sync --locked
-      - name: Verificar Docker e executar testes
-        run: |
-          docker info --format '{{.ServerVersion}}'
-          uv run --locked pytest -q -rs
+      - run: docker info --format '{{.ServerVersion}}'
+      - run: uv run --locked pytest -q -m docker -rs

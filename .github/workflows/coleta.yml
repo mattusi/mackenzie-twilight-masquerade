@@ -3,10 +3,15 @@ name: Coleta diária TWM
 on:
   schedule:
     - cron: '27 20 2-12 12 *'
+    - cron: '15 1 13 12 *' # 12/12 às 22h15 no horário de Brasília
   workflow_dispatch:
     inputs:
       somente_rebuild:
         description: Reconstruir com o bruto disponível sem consultar o TCGCSV
+        type: boolean
+        default: false
+      reconciliar_cdi:
+        description: Consultar só o CDI e publicar carteiras finalizadas
         type: boolean
         default: false
 
@@ -43,7 +48,7 @@ jobs:
       - run: uv sync --locked --no-dev
         if: steps.periodo.outputs.ativo == 'true'
       - name: Coletar e publicar
-        if: steps.periodo.outputs.ativo == 'true' && !inputs.somente_rebuild
+        if: steps.periodo.outputs.ativo == 'true' && !inputs.somente_rebuild && !inputs.reconciliar_cdi && github.event.schedule != '15 1 13 12 *'
         run: |
           for delay in 0 45 90; do
             sleep "$delay"
@@ -53,5 +58,8 @@ jobs:
           done
           exit 1
       - name: Publicar a partir do bruto disponível
-        if: steps.periodo.outputs.ativo == 'true' && inputs.somente_rebuild
+        if: steps.periodo.outputs.ativo == 'true' && inputs.somente_rebuild && !inputs.reconciliar_cdi
         run: uv run --no-dev --locked python -m tcg reconstruir --publicar
+      - name: Fechar as carteiras com o CDI disponível
+        if: steps.periodo.outputs.ativo == 'true' && (inputs.reconciliar_cdi || github.event.schedule == '15 1 13 12 *')
+        run: uv run --no-dev --locked python -m tcg reconstruir --publicar --reconciliar-cdi
