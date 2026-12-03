@@ -51,14 +51,17 @@ completo disponível para demonstrar a coleta.
    custam mais de R$ 130 (> R$ 100 por carta), então `selado` e `cesta_raras`
    alocam 0 unidades inteiras e ficam 100% em caixa rendendo CDI. Devemos
    manter estritamente a regra literal do enunciado?
-2. **[RF-08 · ADR 002 · `src/tcg/portfolio.py`]** Na primeira publicação de
-   02/12 foi gravado `gold_turma/carteira/group_id=23473/carteira-2026-12-02.parquet`,
-   antes de padronizar para a chave canônica `carteira.parquet`. Como o usuário
-   da turma não tem permissão de exclusão no RustFS, o professor prefere remover
-   o arquivo datado antigo para evitar leitura duplicada por colegas sem
-   deduplicação?
-3. **[RF-12 · ADR 004 · `.github/workflows/coleta.yml`]** Como a entrega fecha
+2. **[RF-12 · ADR 004 · `.github/workflows/coleta.yml`]** Como a entrega fecha
    no sábado `12/12` às 23h59 e o BCB divulga o CDI de sexta-feira (`11/12`)
    somente na segunda-feira (`14/12`), é preferível reter `11/12` e `12/12`
    como provisórios fora de `gold_turma/carteira/` ou publicá-los com CDI 0%
    nessa data limite?
+
+## Verificações concluídas em 02/12
+
+- A leitura do prefixo de carteira de TWM agora retorna 10 linhas com
+  10 chaves únicas. O arquivo datado conserva o esquema com zero linhas,
+  pois o RustFS recusou a exclusão. A carteira canônica guarda todas as
+  10 linhas da estreia. Veja a [auditoria](auditoria_final.md).
+- A origem da PTAX no fato de câmbio publicado aponta para o JSON
+  bruto de TWM. O backup local conferiu os cinco objetos brutos disponíveis.

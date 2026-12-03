@@ -10,7 +10,9 @@
 
 O projeto foi conduzido numa única conversa. Os blocos abaixo foram
 redigidos em retrospecto para registrar os pedidos de trabalho e as
-decisões verificáveis de cada etapa. O pedido original consta acima.
+decisões verificáveis de cada etapa. A conversa original confirma o
+pedido geral acima. As etapas iniciais foram executadas dentro desse
+pedido, sem prompts CREATE separados enviados pelo aluno.
 
 | Etapa | C · Personagem | R · Pedido | E · Exemplo | A · Ajuste | T · Tipo de saída | E · Evidência |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -83,3 +85,17 @@ direcionamentos identificou e corrigiu:
   da Aula 08. Após autorização explícita do aluno, `reconstruir --publicar`
   atualizou as derivadas canônicas no RustFS (verificadas via DuckDB `DESCRIBE`)
   e os commits foram registrados na ordem SDD e enviados ao GitHub.
+
+## Conferência das correções e pedido de ajuste · 02/12/2026
+
+> Check the refiments that gemini did and see if there is anything we're missing from the project
+>
+> Fix whats missing
+
+A conferência reproduziu dois problemas no placar: uma data com CDI
+pendente entrava na classificação e uma data extra no CDI ou no dólar
+podia excluir a estratégia comparada. Depois do pedido de ajuste, a
+[especificação](../specs/spec.md) e o [ADR 004](adr/004-carteira.md)
+registraram a regra de datas em comum antes da correção com testes.
+A [auditoria final](auditoria_final.md) registra a verificação do RustFS
+e do backup.

@@ -13,7 +13,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("command", choices=["coletar", "reconstruir", "executar", "importar-arquivo", "backup"])
     parser.add_argument("--dados", default="dados", help="diretório local das camadas derivadas")
-    parser.add_argument("--publicar", action="store_true", help="publica somente objetos inéditos")
+    parser.add_argument("--publicar", action="store_true", help="publica as camadas e atualiza as tabelas derivadas canônicas")
     parser.add_argument("--inicio", type=date.fromisoformat, help="primeiro dia do arquivo (AAAA-MM-DD)")
     parser.add_argument("--fim", type=date.fromisoformat, help="último dia do arquivo (AAAA-MM-DD)")
     parser.add_argument("--dia", type=date.fromisoformat, help="repete a leitura de um bruto completo (AAAA-MM-DD)")

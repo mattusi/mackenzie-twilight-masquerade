@@ -53,8 +53,8 @@ capturar as taxas publicadas com atraso.
 # Coleta do dia UTC após a atualização do TCGCSV e publicação das camadas
 PYTHONPATH=src uv run --locked python -m tcg executar --publicar
 
-# Rebuild e publicação de chaves inéditas, em qualquer horário
-PYTHONPATH=src uv run --locked python -m tcg reconstruir --publicar
+# Rebuild local a partir do bruto disponível, em qualquer horário
+PYTHONPATH=src uv run --locked python -m tcg reconstruir
 ```
 
 A coleta diária começou em **02/12/2026** (início tardio em relação a 24/10;
@@ -70,6 +70,10 @@ snapshots datados da gold são imutáveis (`put_new`). As tabelas derivadas
 cumulativas do contrato (`colecao.parquet`, `produto.parquet`, `cambio.parquet`,
 `cdi.parquet` e `gold_turma/carteira/group_id=23473/carteira.parquet`) são
 reconstruídas a partir do bruto e atualizadas nas chaves canônicas (`put_derived`).
+Para ler a carteira publicada de TWM, use o caminho exato
+`gold_turma/carteira/group_id=23473/carteira.parquet`.
+Em comandos manuais, a publicação com `--publicar` pode substituir esses
+arquivos canônicos e exige autorização do aluno (ver [AGENTS.md](AGENTS.md)).
 A carteira de um dia útil só é publicada quando seu CDI estiver disponível, com
 exceção do dia de aporte, em que não há juros. O painel sinaliza a estimativa
 pendente até a próxima coleta. Em 12/12 às **22h15 de Brasília**, o Actions
@@ -136,6 +140,8 @@ observação do dashboard até o bruto.
 - **Carteiras.** Compra pela PTAX de venda, liquidação pela de compra,
   unidades inteiras e juros CDI sobre o caixa. O painel compara taxa
   de venda de 15% com 0% e indica dias que usaram o último preço.
+  O placar da turma compara cada par de estratégias nas suas datas
+  finalizadas em comum.
 - **Cobertura.** A série mede o mercado americano no período observado.
   Preços, câmbio e CDI são referências. Frete, condição da carta, IOF
   e tributos ficam fora da simulação.

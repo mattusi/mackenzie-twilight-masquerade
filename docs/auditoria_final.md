@@ -3,7 +3,8 @@
 Conferência independente pelos 14 itens da Aula 08 após correção dos defeitos
 identificados na auditoria (`Fechamento PTAX`, prioridade local no `gold.sql`,
 benchmarks de taxa zero no placar da turma, chaves canônicas derivadas e
-documentação SDD/rastreabilidade).
+documentação SDD/rastreabilidade). A revisão posterior confirmou a proveniência da
+PTAX publicada e verificou o placar com datas em comum e CDI pendente.
 
 | # | Item | Estado | Evidência | Lacuna |
 | --- | --- | --- | --- | --- |
@@ -14,18 +15,32 @@ documentação SDD/rastreabilidade).
 | 5 | Gold | Cumprido | [Esquema estrela](../src/tcg/gold.sql#L1), [prioridade local em `fato_cambio_diario`](../src/tcg/gold.sql#L33), [ADR 003](adr/003-modelo.md) e rebuild local com 9 coleções e 50.301 preços | — |
 | 6 | Reprocessamento | Cumprido | [`rebuild`](../src/tcg/pipeline.py#L18), [`validate_batch`](../src/tcg/quality.py#L12) e `tests/test_pipeline.py` (reconciliação, portão e reexecução sem duplicata) | — |
 | 7 | Dashboard | Parcial | [Painéis Streamlit](../dashboard/app.py#L59), [aviso de 0 unidades](../dashboard/app.py#L211), [`class_score`](../src/tcg/analytics.py#L181) e verificação `AppTest` (0 exceções em BRL/USD, Turma e taxas 15%/0%) | Ranking real de Q1 aguarda a segunda data de coleta (03/12) |
-| 8 | Testes | Cumprido | `uv run --locked pytest -q -m 'not docker' --cov=src --cov-fail-under=80` (28 aprovados, 87,72% de cobertura), 1 teste de integração MinIO em job separado ([testes.yml](../.github/workflows/testes.yml#L19)) e [bancada Aula 07](../aula_07_testes/evidencia_bancada.md) | — |
-| 9 | Rastreabilidade | Cumprido | [Matriz](rastreabilidade.md) com os 15 requisitos (ID + texto), todos os 29 testes coletados por `pytest --collect-only -q`, zero módulos de `src/` sem vínculo e as três listas obrigatórias da §11.2 | Atualizar os dois itens `parcial` (`RF-06` e `RNF-02`) após o disparo agendado de 03/12 |
-| 10 | Ordem SDD | Cumprido | Commits `c523f35` e `af2ea0d` precedem o código original; `a517353` precede `fbc013d`; `766b8ea` precede `a7c6f6e`, `9928545` e `7f26985`; correções de 02/12 também registram docs/specs/ADRs antes do código | — |
+| 8 | Testes | Cumprido | `uv run --locked pytest -q -m 'not docker' --cov=src --cov-fail-under=80` (30 aprovados, 87,85% de cobertura), 1 teste de integração MinIO em job separado ([testes.yml](../.github/workflows/testes.yml#L19)) e [bancada Aula 07](../aula_07_testes/evidencia_bancada.md) | — |
+| 9 | Rastreabilidade | Cumprido | [Matriz](rastreabilidade.md) com os 15 requisitos (ID + texto), todos os 31 testes coletados por `pytest --collect-only -q`, zero módulos de `src/` sem vínculo e as três listas obrigatórias da §11.2 | Atualizar os dois itens `parcial` (`RF-06` e `RNF-02`) após o disparo agendado de 03/12 |
+| 10 | Ordem SDD | Cumprido | Commits `c523f35` e `af2ea0d` precedem o código original; `a517353` precede `fbc013d`; `766b8ea` precede `a7c6f6e`, `9928545` e `7f26985`; `7425f2f` especifica a janela do placar antes da implementação em `0600941` | — |
 | 11 | Segredos | Cumprido | [.gitignore](../.gitignore), `git ls-files` sem `.env` e varredura de `git log -p --all` com 0 ocorrências de chaves/senhas | Repetir a varredura antes do envio final em 12/12 |
 | 12 | Lacunas da série | Cumprido | [README](../README.md#L60) declara início em 02/12/2026 e ausência de coleta diária no bruto entre 24/10 e 01/12 | Registrar qualquer falha futura com data e motivo |
-| 13 | Câmbio | Cumprido | [`parse_ptax`](../src/tcg/silver.py#L122), [`ASOF LEFT JOIN`](../src/tcg/gold.sql#L54), `silver/cambio_diario/group_id=23473/cambio.parquet` publicado no RustFS com `2026-12-02` (`5.5906` / `5.5912`) e `tests/test_gold.py::test_asof_fim_de_semana_feriado_e_dia_util` | — |
-| 14 | Desafio da carteira | Cumprido | [`publish_portfolio`](../src/tcg/portfolio.py#L149), [`class_score`](../src/tcg/analytics.py#L181) (6/6 coleções multidiárias pareadas no placar), `gold_turma/carteira/group_id=23473/carteira.parquet` verificado por `DESCRIBE` no RustFS (10 linhas em 02/12), [ADR 004](adr/004-carteira.md) e `tests/test_portfolio.py` | Tratar na mentoria a eventual remoção do arquivo datado antigo `carteira-2026-12-02.parquet` no bucket |
+| 13 | Câmbio | Cumprido | [`parse_ptax`](../src/tcg/silver.py#L122), [`ASOF LEFT JOIN`](../src/tcg/gold.sql#L54), `silver/cambio_diario/group_id=23473/cambio.parquet` publicado no RustFS com `2026-12-02` (`5.5906` / `5.5912`) e `tests/test_gold.py::test_asof_fim_de_semana_feriado_e_dia_util`. No snapshot gold de 02/12, `chave_raw_ptax` foi corrigida e conferida por leitura no RustFS: aponta para `raw/bcb_ptax/group_id=23473/data=2026-12-02/cotacao.json` | — |
+| 14 | Desafio da carteira | Cumprido | [`publish_portfolio`](../src/tcg/portfolio.py#L149), [`class_score`](../src/tcg/analytics.py#L181) (testes de datas finalizadas em comum, taxa zero e duplicatas), `gold_turma/carteira/group_id=23473/carteira.parquet` verificado por `DESCRIBE` no RustFS (10 linhas em 02/12), [ADR 004](adr/004-carteira.md) e `tests/test_portfolio.py` | — |
+
+## Correções verificadas no RustFS
+
+- A linha de câmbio de 02/12 no snapshot gold publicado foi corrigida para
+  apontar para o JSON de PTAX de TWM. As duas cotações mantiveram seus
+  valores de 5,5906 e 5,5912. As demais linhas mantiveram seus valores.
+- O RustFS retornou `AccessDenied` ao tentar excluir o Parquet datado da
+  carteira. Com autorização do aluno, o arquivo foi substituído por um
+  Parquet vazio do mesmo esquema após a conferência das dez linhas no
+  canônico. A leitura do prefixo com DuckDB confirmou **10 linhas e 10
+  chaves únicas** (data, coleção, estratégia e taxa). O canônico foi
+  conferido byte a byte após o ajuste.
+- O backup dos cinco objetos brutos foi atualizado e as cópias dos dois
+  Parquets anteriores à correção foram guardadas fora do repositório.
 
 ## Pendências em ordem de impacto
 
 1. **Confirmar coleta automática de 03/12:** validar o primeiro disparo agendado no GitHub Actions às 20h27 UTC e conferir Q1, Q2, Q3 e carteiras com duas datas reais.
-2. **Mentoria em 05/12:** demonstrar os três passos de [pendencias_aula08.md](pendencias_aula08.md) e alinhar as três dúvidas registradas (0 unidades em `selado`/`cesta_raras`, arquivo antigo `carteira-2026-12-02.parquet` e CDI de 11/12 no sábado 12/12).
+2. **Mentoria em 05/12:** demonstrar os três passos de [pendencias_aula08.md](pendencias_aula08.md) e alinhar as dúvidas registradas (0 unidades em `selado`/`cesta_raras` e CDI de 11/12 no sábado 12/12).
 3. **Fechamento em 12/12:** atualizar o backup local do bruto, declarar eventuais lacunas no README, repetir a busca de segredos e atualizar esta auditoria e a matriz.
 
 ## Suposições
