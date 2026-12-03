@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pyarrow.parquet as pq
 
-from tcg.silver import CONTRACT, TYPES
+from tcg.silver import CONTRACT, TYPES, parquet_bytes
 from tcg.storage import GROUP
 
 GOLD = ("dim_colecao", "dim_produto", "dim_data", "dim_acabamento",
@@ -68,7 +68,6 @@ def load_class_portfolios(db, local, lake):
 def publish_gold(db, lake, through):
     for name in GOLD:
         table = db.execute(f"SELECT * FROM {name} ORDER BY ALL").to_arrow_table()
-        from tcg.silver import parquet_bytes
         lake.put_new(f"gold/{GROUP}/data={through}/{name}.parquet", parquet_bytes(table))
 
 

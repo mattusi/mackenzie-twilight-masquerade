@@ -44,12 +44,15 @@ def holdings(first_day, ask):
     sealed = sorted((a for a in first_day if a.tipo == "selado"), key=lambda a: (-a.usd, a.product_id))
     cards = sorted((a for a in first_day if a.tipo == "carta"), key=lambda a: (-a.usd, a.product_id))
     box = next((a for a in sealed if a.categoria == "Booster Box"), sealed[0] if sealed else None)
-    cheap = lambda a: (a.usd, a.product_id)
+
+    def cheapest(asset):
+        return asset.usd, asset.product_id
+
     personal = [(a, 100) for a in sorted(
-        (a for a in cards if a.rara and a.usd > 1), key=cheap
+        (a for a in cards if a.rara and a.usd > 1), key=cheapest
     )[:5]]
     if sealed:
-        personal.append((min(sealed, key=cheap), 500))
+        personal.append((min(sealed, key=cheapest), 500))
     plans = {
         "selado": [(box, 1000)] if box else [],
         "cesta_raras": [(a, 100) for a in cards[:10]],
@@ -76,7 +79,7 @@ def holdings(first_day, ask):
 def simulate(first_assets, rates, prices_by_day, fee):
     if not math.isfinite(fee) or not 0 <= fee < 1:
         raise ValueError("TAXA_VENDA deve estar no intervalo [0, 1).")
-    ask_at_start = rates[0][3]
+    ask_at_start = rates[0][3] if rates else None
     if not ask_at_start:
         raise ValueError("PTAX indisponível para montar as carteiras no primeiro dia.")
     plans, composition = holdings(first_assets, ask_at_start)
