@@ -42,8 +42,8 @@ automaticamente no GitHub Actions.
 às **17h27 de Brasília (20h27 UTC)** até **12/12/2026**. O TCGCSV publica
 uma fotografia por dia. O job confere a data do cabeçalho HTTP, guarda
 os bytes originais, repete falhas transitórias e retoma chaves faltantes.
-A PTAX inclui os boletins do dia e uma janela de sete dias úteis ou
-corridos conforme disponibilidade. O CDI usa uma janela de 14 dias para
+A PTAX inclui os boletins do dia e os boletins disponíveis nos sete
+dias corridos anteriores. O CDI usa uma janela de 14 dias para
 capturar as taxas publicadas com atraso.
 
 ```sh
