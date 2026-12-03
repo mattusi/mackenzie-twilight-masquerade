@@ -67,6 +67,11 @@ com a série disponível. A carteira de um dia útil só é publicada quando
 seu CDI estiver disponível, com exceção do dia de aporte, em que não há
 juros. O painel sinaliza a estimativa pendente até a próxima coleta.
 
+Para consultar o Parquet da gold diretamente no DuckDB, use
+`read_parquet(caminho, hive_partitioning=false)`. As pastas
+`group_id=23473/data=...` identificam o dono e a data do snapshot. As
+colunas no arquivo registram a coleção e o dia de cada observação.
+
 ## Métodos e limites
 
 - **Preços em BRL.** Preço USD × PTAX de venda. Um `ASOF LEFT JOIN`
