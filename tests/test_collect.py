@@ -1,3 +1,4 @@
+from contextlib import closing
 from datetime import date
 from pathlib import Path
 
@@ -42,7 +43,7 @@ def test_minio_recusa_sobrescrita_e_condicao_de_corrida(monkeypatch):
     from testcontainers.core.wait_strategies import HttpWaitStrategy
 
     try:
-        with docker.from_env() as runtime:
+        with closing(docker.from_env()) as runtime:
             runtime.ping()
     except (docker.errors.DockerException, OSError):
         pytest.skip("Daemon Docker indisponível")
