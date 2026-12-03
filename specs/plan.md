@@ -36,3 +36,11 @@ e extrai somente `categoria=3 / coleção=23473`. O resultado fica em
 Parquet local e ganha uma aba no mesmo Streamlit. A data da fotografia e
 a origem acompanham cada observação. A coleta diária existente continua
 sendo a fonte dos painéis avaliados e da carteira.
+
+## Verificação operacional e fechamento
+
+O coletor valida todas as respostas pendentes antes do primeiro PUT.
+O portão de publicação compara o grão e os valores da gold com a
+silver e registra a reconciliação dos preços brutos. O backup lê o
+RustFS a partir da estação de trabalho. O fechamento pode consultar
+só o CDI para liberar carteiras provisórias antes do prazo.
