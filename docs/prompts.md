@@ -42,3 +42,15 @@ arquivo, caminho interno e SHA-256, e aba de histórico em USD.
 
 **E — Evidência.** Os requisitos e o teste desse fluxo estão em
 [RF-09 e T-07](../specs/tasks.md), com o comando no [README](../README.md).
+
+## Pedido de conclusão dos itens da auditoria · 02/12/2026
+
+> Nice! Can you fix all of those gaps? I'll check tomorrow run and then talk to you afterwards
+
+O pedido levou à validação do lote antes de gravar o bruto e antes de
+publicar a gold, à reconciliação de CDI no fechamento, ao replay
+somente leitura, ao backup verificável e à avaliação das seis estações
+da Aula 07. O registro da execução atual está no
+[CI](https://github.com/mattusi/mackenzie-twilight-masquerade/actions/runs/47005532013),
+na [exportação da bancada](../aula_07_testes/evidencia_bancada.md) e
+na [auditoria de 14 pontos](auditoria_final.md).

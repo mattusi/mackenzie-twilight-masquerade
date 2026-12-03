@@ -42,6 +42,9 @@ automaticamente no GitHub Actions.
 às **17h27 de Brasília (20h27 UTC)** até **12/12/2026**. O TCGCSV publica
 uma fotografia por dia. O job confere a data do cabeçalho HTTP, guarda
 os bytes originais, repete falhas transitórias e retoma chaves faltantes.
+O lote pendente é validado por inteiro antes da primeira escrita. A
+publicação das camadas derivadas depende da reconciliação das linhas de
+preço, da unicidade do grão e do recálculo dos valores da gold.
 A PTAX inclui os boletins do dia e os boletins disponíveis nos sete
 dias corridos anteriores. O CDI usa uma janela de 14 dias para
 capturar as taxas publicadas com atraso.
@@ -65,6 +68,9 @@ são publicados em caminhos datados; o rebuild local pode ser repetido
 com a série disponível. A carteira de um dia útil só é publicada quando
 seu CDI estiver disponível, com exceção do dia de aporte, em que não há
 juros. O painel sinaliza a estimativa pendente até a próxima coleta.
+Em 12/12 às **22h15 de Brasília**, o Actions consulta somente o CDI e
+publica as carteiras que puderem ser finalizadas. O log lista as datas
+ainda provisórias caso o Banco Central não tenha divulgado a taxa.
 
 Para consultar o Parquet da gold diretamente no DuckDB, use
 `read_parquet(caminho, hive_partitioning=false)`. As pastas
@@ -94,6 +100,25 @@ observação conserva a URL do snapshot, o caminho da coleção no arquivo e
 o SHA-256 do .7z. [Arquivo histórico do TCGCSV](https://tcgcsv.com/faq#are-there-any-past-prices-available) ·
 [Regras de uso](https://tcgcsv.com/docs#usage-guidelines)
 
+## Mentoria e fechamento
+
+```sh
+# Confira uma data que já tenha todas as fontes no bruto
+PYTHONPATH=src uv run --locked python -m tcg coletar --dia 2026-12-02
+
+# Atualize o backup externo e a listagem com SHA-256
+PYTHONPATH=src uv run --locked python -m tcg backup
+
+# Teste a suíte de unidade e contrato com o mesmo piso do CI
+uv run --locked pytest -q -m 'not docker' --cov=src --cov-fail-under=80
+```
+
+O backup fica em `~/.local/share/mackenzie-twm/backup_raw/`. O arquivo
+`rustfs.txt` nessa pasta registra as chaves copiadas. O rebuild gera
+`dados/qualidade.json` com o resultado da validação do lote. Use o
+[roteiro da mentoria](docs/pendencias_aula08.md) para percorrer uma
+observação do dashboard até o bruto.
+
 ## Métodos e limites
 
 - **Preços em BRL.** Preço USD × PTAX de venda. Um `ASOF LEFT JOIN`
@@ -114,7 +139,7 @@ o SHA-256 do .7z. [Arquivo histórico do TCGCSV](https://tcgcsv.com/faq#are-ther
 
 [Especificação](specs/spec.md) · [Plano](specs/plan.md) · [Tarefas](specs/tasks.md) ·
 [ADRs](docs/adr/) · [ATAM](docs/atam.md) · [Rastreabilidade](docs/rastreabilidade.md) ·
-[Auditoria](docs/auditoria_final.md) · [Registro CREATE](docs/prompts.md)
+[Auditoria](docs/auditoria_final.md) · [Registro CREATE](docs/prompts.md) · [Evidência da Aula 07](aula_07_testes/evidencia_bancada.md)
 
 [Enunciado do projeto](https://afonsolelis.github.io/aulas_mackenzie/pages/projeto_data_collection.html) ·
 [TCGCSV](https://tcgcsv.com/docs) · [Banco Central do Brasil](https://dadosabertos.bcb.gov.br/)
