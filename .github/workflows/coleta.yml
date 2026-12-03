@@ -50,7 +50,7 @@ jobs:
       - name: Coletar e publicar
         if: steps.periodo.outputs.ativo == 'true' && !inputs.somente_rebuild && !inputs.reconciliar_cdi && github.event.schedule != '15 1 13 12 *'
         run: |
-          for delay in 0 45 90; do
+          for delay in 0 120 300; do
             sleep "$delay"
             if uv run --no-dev --locked python -m tcg executar --publicar; then
               exit 0

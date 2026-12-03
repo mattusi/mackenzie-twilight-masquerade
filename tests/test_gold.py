@@ -4,7 +4,7 @@ from pathlib import Path
 import duckdb
 import pytest
 
-from tcg.analytics import class_indices, concentration, ranking, risk_return, sealed_vs_cards
+from tcg.analytics import class_indices, class_score, concentration, ranking, risk_return, sealed_vs_cards
 
 from tcg.gold import load_class_silver
 from tcg.silver import COLLECTION, parquet_table, stage_silver
@@ -82,3 +82,31 @@ def test_rank_decomposto_indices_risco_e_concentracao(tmp_path):
         assert risk.n_retornos == 4
         assert risk.volatilidade == pytest.approx(.05)
         assert risk.retorno == pytest.approx(.1)
+
+
+def test_placar_turma_inclui_benchmarks_com_taxa_zero():
+    with duckdb.connect() as db:
+        db.execute("CREATE TABLE dim_colecao (group_id INTEGER, sigla VARCHAR)")
+        db.executemany("INSERT INTO dim_colecao VALUES (?, ?)", [(24269, "DRI"), (24325, "BLK")])
+        db.execute("""CREATE TABLE carteira_turma (
+            data DATE, group_id INTEGER, carteira VARCHAR,
+            valor_brl DOUBLE, retorno_acumulado DOUBLE, taxa_venda DOUBLE
+        )""")
+        rows = []
+        for day, mult in [(date(2026, 12, 1), 1.0), (date(2026, 12, 2), 1.02)]:
+            for strategy in ("selado", "cesta_raras", "propria"):
+                rows.append((day, 24269, strategy, 900.0 * mult, 0.9 * mult - 1, 0.15))
+            for strategy in ("cdi", "dolar"):
+                rows.append((day, 24269, strategy, 1000.0 * mult, mult - 1, 0.0))
+            for fee in (0.0, 0.15):
+                for strategy in ("selado", "cesta_raras", "propria", "cdi", "dolar"):
+                    rows.append((day, 24325, strategy, 1000.0 * mult, mult - 1, fee))
+        db.executemany("INSERT INTO carteira_turma VALUES (?, ?, ?, ?, ?, ?)", rows)
+        score = class_score(db, 0.15)
+        assert len(score) == 10
+        assert set(score.loc[score["sigla"] == "DRI", "carteira"]) == {
+            "selado", "cesta_raras", "propria", "cdi", "dolar"
+        }
+        assert set(score.loc[score["sigla"] == "BLK", "carteira"]) == {
+            "selado", "cesta_raras", "propria", "cdi", "dolar"
+        }

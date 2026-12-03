@@ -4,6 +4,8 @@ import json
 import sys
 
 import duckdb
+import pyarrow as pa
+import pyarrow.parquet as pq
 import pytest
 
 from tcg import __main__ as cli, pipeline
@@ -33,6 +35,12 @@ class FixtureLake:
         self.objects[key] = content
         return True
 
+    def put_derived(self, key, content, content_type=None):
+        if key.startswith("raw/"):
+            raise ValueError(f"Sobrescrita proibida no bruto: {key}")
+        self.objects[key] = content
+        return True
+
     def configure_duckdb(self, db):
         """O lote próprio vem de Parquets locais e não precisa de httpfs."""
 
@@ -54,7 +62,7 @@ def lake():
         ]})
         lake.add("bcb_ptax", day, "cotacao.json", {"value": [
             {"tipoBoletim": "Abertura"},
-            {"tipoBoletim": "Fechamento", "cotacaoCompra": 5.0, "cotacaoVenda": exchange,
+            {"tipoBoletim": "Fechamento PTAX", "cotacaoCompra": 5.0, "cotacaoVenda": exchange,
              "dataHoraCotacao": f"{day} 13:00:00"},
         ]})
     lake.add("bcb_cdi", "2026-12-02", "cdi.json", [{"data": "02/12/2026", "valor": "0.05"}])
@@ -68,15 +76,22 @@ def test_rebuild_reconcilia_publica_e_finaliza_cdi(tmp_path, lake):
         "precos_brutos": 4, "precos_silver": 2, "precos_quarentena": 2,
         "dias_gold": 2, "erros": [],
     }
-    first = f"gold_turma/carteira/{GROUP}/carteira-2026-12-02.parquet"
-    second = f"gold_turma/carteira/{GROUP}/carteira-2026-12-03.parquet"
-    first_portfolio = lake.read(first)
-    assert not lake.exists(second)
+    portfolio_key = f"gold_turma/carteira/{GROUP}/carteira.parquet"
+    cambio_key = f"silver/cambio_diario/{GROUP}/cambio.parquet"
+    assert lake.keys(f"silver/cambio_diario/{GROUP}/") == [cambio_key]
+    cambio_rows = pq.read_table(pa.BufferReader(lake.read(cambio_key))).to_pylist()
+    assert [row["data"] for row in cambio_rows] == [date(2026, 12, 2), date(2026, 12, 3)]
+    first_rows = pq.read_table(pa.BufferReader(lake.read(portfolio_key))).to_pylist()
+    assert len(first_rows) == 10
+    assert {row["data"] for row in first_rows} == {date(2026, 12, 2)}
     lake.add("bcb_cdi", "2026-12-04", "cdi-reconciliacao-fixture.json",
              [{"data": "03/12/2026", "valor": "0.05"}])
     pipeline.rebuild(lake, tmp_path, publish=True)
-    assert lake.exists(second)
-    assert lake.read(first) == first_portfolio
+    assert lake.keys(f"silver/cambio_diario/{GROUP}/") == [cambio_key]
+    all_rows = pq.read_table(pa.BufferReader(lake.read(portfolio_key))).to_pylist()
+    assert len(all_rows) == 20
+    assert {row["data"] for row in all_rows} == {date(2026, 12, 2), date(2026, 12, 3)}
+    assert [row for row in all_rows if row["data"] == date(2026, 12, 2)] == first_rows
     with duckdb.connect(str(tmp_path / "lakehouse.duckdb"), read_only=True) as db:
         assert db.execute("SELECT count(*) FROM fato_preco_diario").fetchone() == (2,)
         assert not db.execute("SELECT bool_or(cdi_pendente) FROM carteira_propria").fetchone()[0]

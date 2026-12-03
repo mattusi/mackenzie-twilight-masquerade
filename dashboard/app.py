@@ -208,6 +208,18 @@ def portfolio_panel(db):
         "perda_maxima": st.column_config.NumberColumn("Perda máxima", format="percent"),
         "dias_carregados": "Dias com preço anterior",
     })
+    zero_units = [
+        STRATEGIES[row[0]] for row in db.execute("""
+            SELECT carteira, coalesce(sum(unidades), 0) AS total_unidades
+            FROM composicao GROUP BY carteira ORDER BY carteira
+        """).fetchall()
+        if row[1] == 0 and row[0] in STRATEGIES
+    ]
+    if zero_units:
+        st.info(
+            "Sob a regra literal de unidades inteiras no D0 (R$ 1.000 no total e R$ 100 por carta na cesta), "
+            f"{', '.join(zero_units)} compraram 0 unidades e permanecem 100% em caixa rendendo CDI."
+        )
     rows["estrategia"] = rows["carteira"].map(STRATEGIES)
     rows["taxa"] = rows["taxa_venda"].map(lambda value: f"{value:.0%}")
     chart = alt.Chart(rows).encode(

@@ -147,10 +147,7 @@ def build_portfolio(db, fee):
 
 
 def publish_portfolio(lake, table):
-    by_day = defaultdict(list)
-    for row in table.to_pylist():
-        if not row["cdi_pendente"]:
-            by_day[row["data"]].append(row)
-    for day, rows in by_day.items():
-        common = pa.Table.from_pylist(rows, schema=COMMON_SCHEMA)
-        lake.put_new(f"gold_turma/carteira/{GROUP}/carteira-{day}.parquet", parquet_bytes(common))
+    finalized = [row for row in table.to_pylist() if not row["cdi_pendente"]]
+    if finalized:
+        common = pa.Table.from_pylist(finalized, schema=COMMON_SCHEMA)
+        lake.put_derived(f"gold_turma/carteira/{GROUP}/carteira.parquet", parquet_bytes(common))

@@ -172,15 +172,25 @@ def portfolio_metrics(db, fee):
             FROM curvas GROUP BY carteira
         )
         SELECT *, retorno - (SELECT retorno FROM metricas WHERE carteira = 'cdi') AS excesso_sobre_cdi
-        FROM metricas ORDER BY liquidacao DESC
+        FROM metricas
+        ORDER BY liquidacao DESC, CASE carteira WHEN 'cdi' THEN 0 ELSE 1 END, carteira
     """, [fee]).df()
 
 
 def class_score(db, fee):
     return db.execute("""
-        WITH curvas AS (
+        WITH filtradas AS (
+            SELECT *
+            FROM carteira_turma
+            WHERE abs(taxa_venda - ?) < 0.00001
+               OR (carteira IN ('cdi', 'dolar') AND abs(taxa_venda) < 0.00001)
+            QUALIFY row_number() OVER (
+                PARTITION BY group_id, carteira, data
+                ORDER BY CASE WHEN abs(taxa_venda - ?) < 0.00001 THEN 0 ELSE 1 END
+            ) = 1
+        ), curvas AS (
             SELECT *, max(valor_brl) OVER (PARTITION BY group_id, carteira ORDER BY data) AS pico
-            FROM carteira_turma WHERE abs(taxa_venda - ?) < 0.00001
+            FROM filtradas
         ), janela AS (
             SELECT group_id, min(data) AS inicio, max(data) AS fim
             FROM curvas GROUP BY group_id
@@ -195,4 +205,4 @@ def class_score(db, fee):
         LEFT JOIN dim_colecao c USING (group_id)
         WHERE j.fim > j.inicio
         ORDER BY sigla, carteira
-    """, [fee]).df()
+    """, [fee, fee]).df()
