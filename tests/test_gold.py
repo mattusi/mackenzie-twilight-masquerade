@@ -2,6 +2,9 @@ from datetime import date, datetime
 from pathlib import Path
 
 import duckdb
+import pytest
+
+from tcg.analytics import class_indices, concentration, ranking, risk_return, sealed_vs_cards
 
 from tcg.gold import load_class_silver
 from tcg.silver import COLLECTION, parquet_table, stage_silver
@@ -53,3 +56,29 @@ def test_reprocessamento_preserva_grao(tmp_path):
             results.append(db.execute("SELECT * FROM fato_preco_diario ORDER BY ALL").fetchall())
     assert results[0] == results[1]
     assert len(results[0]) == 5
+
+
+def test_rank_decomposto_indices_risco_e_concentracao(tmp_path):
+    with duckdb.connect() as db:
+        load_class_silver(db, sample_gold(tmp_path))
+        db.execute("""UPDATE fato_preco_diario SET market_price = 11, market_price_brl = 66
+                      WHERE day(data) = 13""")
+        result = ranking(db).iloc[0]
+        assert result.retorno_usd == pytest.approx(.1)
+        assert result.retorno_cambio == pytest.approx(.2)
+        assert result.efeito_cruzado == pytest.approx(.02)
+        assert result.retorno_brl == pytest.approx(.32)
+        assert result.raw_inicio == result.raw_fim == "raw/fixture.json"
+        assert sealed_vs_cards(db, "USD")["Double Rare e superiores"].tolist() == [
+            100, 100, 100, 100, 110
+        ]
+        index = class_indices(db, "BRL", [23473])
+        assert index[index["serie"] == "PTAX"].iloc[0].indice == pytest.approx(100)
+        assert index[index["serie"] == "TWM"].iloc[-1].indice == pytest.approx(132)
+        shares, cards = concentration(db, "BRL", [23473])
+        assert shares["participacao"].tolist() == [1]
+        assert cards["product_id"].tolist() == [1]
+        risk = risk_return(db, "USD", date(2026, 10, 9), date(2026, 10, 13)).iloc[0]
+        assert risk.n_retornos == 4
+        assert risk.volatilidade == pytest.approx(.05)
+        assert risk.retorno == pytest.approx(.1)
