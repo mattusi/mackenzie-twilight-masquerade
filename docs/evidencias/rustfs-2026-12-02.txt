@@ -1,0 +1,17 @@
+e02c4a2de10b98aac5a348ce2e181b9e22b97692b1e65e7bd471e342f06b55b0  raw/tcgplayer/group_id=23473/data=2026-12-02/prices.json
+bef9f700da0224a04b83f7fb9102b047b0aa407a221fe8b2244e229ecff2bd2f  raw/tcgplayer/group_id=23473/data=2026-12-02/products.json
+774a52f0f1f3f89f38329d605186282d1823f65025d91189448b3f5b9136f00e  raw/bcb_ptax/group_id=23473/data=2026-12-02/cotacao.json
+8c04efc6b036a1afd40a483b344af6fb49052a005dd785c400a6053b48bdb551  raw/bcb_ptax/group_id=23473/data=2026-12-02/historico.json
+17471c80a0f112260a467cffa96e0248a3652ef3c90b44ae5254fff86dea683b  raw/bcb_cdi/group_id=23473/data=2026-12-02/cdi.json
+silver/colecao/group_id=23473/colecao.parquet
+silver/produto/group_id=23473/produto.parquet
+silver/preco_diario/group_id=23473/data=2026-12-02/preco.parquet
+silver/cambio_diario/group_id=23473/cambio.parquet
+silver/cdi_diario/group_id=23473/cdi.parquet
+gold/group_id=23473/data=2026-12-02/dim_acabamento.parquet
+gold/group_id=23473/data=2026-12-02/dim_colecao.parquet
+gold/group_id=23473/data=2026-12-02/dim_data.parquet
+gold/group_id=23473/data=2026-12-02/dim_produto.parquet
+gold/group_id=23473/data=2026-12-02/fato_cambio_diario.parquet
+gold/group_id=23473/data=2026-12-02/fato_preco_diario.parquet
+gold_turma/carteira/group_id=23473/carteira-2026-12-02.parquet
