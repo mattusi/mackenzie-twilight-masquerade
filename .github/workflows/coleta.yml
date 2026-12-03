@@ -2,7 +2,7 @@ name: Coleta diária TWM
 
 on:
   schedule:
-    - cron: '27 20 * * *'
+    - cron: '27 20 2-12 12 *'
   workflow_dispatch:
     inputs:
       somente_rebuild:
@@ -26,13 +26,24 @@ jobs:
       S3_SECRET_KEY: ${{ secrets.S3_SECRET_KEY }}
       PYTHONPATH: src
     steps:
+      - name: Conferir ano da entrega
+        id: periodo
+        env:
+          EVENTO: ${{ github.event_name }}
+        run: |
+          if [ "$EVENTO" != schedule ] || [ "$(date -u +%Y)" = 2026 ]; then
+            echo "ativo=true" >> "$GITHUB_OUTPUT"
+          fi
       - uses: actions/checkout@v4
+        if: steps.periodo.outputs.ativo == 'true'
       - uses: astral-sh/setup-uv@v6
+        if: steps.periodo.outputs.ativo == 'true'
         with:
           python-version: '3.12'
       - run: uv sync --locked --no-dev
+        if: steps.periodo.outputs.ativo == 'true'
       - name: Coletar e publicar
-        if: ${{ !inputs.somente_rebuild }}
+        if: steps.periodo.outputs.ativo == 'true' && !inputs.somente_rebuild
         run: |
           for delay in 0 45 90; do
             sleep "$delay"
@@ -42,5 +53,5 @@ jobs:
           done
           exit 1
       - name: Publicar a partir do bruto disponível
-        if: ${{ inputs.somente_rebuild }}
+        if: steps.periodo.outputs.ativo == 'true' && inputs.somente_rebuild
         run: uv run --no-dev --locked python -m tcg reconstruir --publicar
