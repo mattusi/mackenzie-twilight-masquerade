@@ -47,9 +47,13 @@ def test_minio_recusa_sobrescrita_e_condicao_de_corrida(monkeypatch):
             runtime.ping()
     except (docker.errors.DockerException, OSError):
         pytest.skip("Daemon Docker indisponível")
+    image = "twm-minio-test:2025-10-15"
+    with closing(docker.from_env()) as runtime:
+        runtime.images.build(path=str(Path(__file__).parent), dockerfile="minio.Dockerfile",
+                             tag=image, rm=True)
     access, secret = "admin", "minio-test-local"
     container = (
-        DockerContainer("minio/minio:RELEASE.2025-04-22T22-12-26Z")
+        DockerContainer(image)
         .with_env("MINIO_ROOT_USER", access)
         .with_env("MINIO_ROOT_PASSWORD", secret)
         .with_exposed_ports(9000)
