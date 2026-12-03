@@ -8,3 +8,4 @@
 | T-04 · Responder às cinco perguntas | RF-06, RF-07 | Testes de índices, filtros, concentração e risco |
 | T-05 · Simular e publicar carteiras | RF-08 | Testes de composição, câmbio, taxa, preenchimento e CDI |
 | T-06 · Operar e verificar | RNF-02 | Job manual, testes no CI, clone limpo e evidências |
+| T-07 · Importar e exibir histórico do TCGCSV | RF-09 | Teste de proveniência, cache e nulos, e importação real do intervalo da disciplina |

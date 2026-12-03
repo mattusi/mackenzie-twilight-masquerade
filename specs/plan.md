@@ -28,3 +28,11 @@ O job coleta o snapshot do dia e calcula as camadas derivadas. O rebuild
 local parte do bruto, valida o contrato e produz Parquets e um DuckDB.
 Metadados externos são lidos pelo DuckDB. O Streamlit pode reconstruir seu
 banco local para ler o estado mais recente.
+
+## Extensão de 02/12 · arquivo do TCGCSV
+
+Uma importação sob demanda salva os arquivos originais no cache local
+e extrai somente `categoria=3 / coleção=23473`. O resultado fica em
+Parquet local e ganha uma aba no mesmo Streamlit. A data da fotografia e
+a origem acompanham cada observação. A coleta diária existente continua
+sendo a fonte dos painéis avaliados e da carteira.

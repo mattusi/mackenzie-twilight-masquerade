@@ -12,3 +12,4 @@
 | RF-08 · OBJ-06 · projeto | R$ 1.000 na primeira observação | O pipeline simula as cinco estratégias | Quantidades e escolhas permanecem fixas, há liquidação diária com e sem taxa, preço carregado sinalizado e placar da turma |
 | RNF-01 · OBJ-01…06 · 04 | Mesmo conjunto de objetos brutos | O comando de rebuild roda duas vezes | Reconstrói silver e gold localmente com grãos e valores estáveis e pode publicar resultados inéditos |
 | RNF-02 · OBJ-01…06 · 01/04/07 | Clone limpo com ambiente configurado | A pessoa segue o README | Testes de unidade e integração rodam; agenda usa secrets e as lacunas ficam declaradas |
+| RF-09 · OBJ-01 · extensão de 02/12 | Arquivos históricos do TCGCSV anteriores à primeira coleta do projeto | O usuário importa um intervalo e abre o painel de arquivo | Vê os preços em USD por produto e acabamento, com data, origem e SHA-256 do arquivo, identificados como histórico importado |
