@@ -177,32 +177,42 @@ def portfolio_metrics(db, fee):
     """, [fee]).df()
 
 
-def class_score(db, fee):
+def class_score(db, fee, *, strategies=()):
     return db.execute("""
         WITH filtradas AS (
             SELECT *
             FROM carteira_turma
-            WHERE abs(taxa_venda - ?) < 0.00001
+            WHERE abs(taxa_venda - $fee) < 0.00001
                OR (carteira IN ('cdi', 'dolar') AND abs(taxa_venda) < 0.00001)
             QUALIFY row_number() OVER (
                 PARTITION BY group_id, carteira, data
-                ORDER BY CASE WHEN abs(taxa_venda - ?) < 0.00001 THEN 0 ELSE 1 END
+                ORDER BY CASE WHEN abs(taxa_venda - $fee) < 0.00001 THEN 0 ELSE 1 END
             ) = 1
+        ), datas_iniciais AS (
+            SELECT *, min(data) OVER (PARTITION BY group_id) AS dia_inicial
+            FROM filtradas
+        ), alinhadas AS (
+            SELECT *
+            FROM datas_iniciais
+            WHERE $strategy_count = 0 OR carteira = ANY($strategies)
+            QUALIFY count(*) OVER (PARTITION BY group_id, data) >= $strategy_count
         ), curvas AS (
             SELECT *, max(valor_brl) OVER (PARTITION BY group_id, carteira ORDER BY data) AS pico
-            FROM filtradas
-        ), janela AS (
-            SELECT group_id, min(data) AS inicio, max(data) AS fim
-            FROM curvas GROUP BY group_id
+            FROM alinhadas
         ), metricas AS (
-            SELECT group_id, carteira, last(retorno_acumulado ORDER BY data) AS retorno,
+            SELECT group_id, carteira,
+                   CASE WHEN $strategy_count = 0 OR min(data) = min(dia_inicial)
+                        THEN last(retorno_acumulado ORDER BY data)
+                        ELSE last(valor_brl ORDER BY data) / nullif(first(valor_brl ORDER BY data), 0) - 1
+                   END AS retorno,
                    max(1 - valor_brl / nullif(pico, 0)) AS perda_maxima,
                    min(data) AS inicio, max(data) AS fim, count(*) AS observacoes
             FROM curvas GROUP BY group_id, carteira
+            HAVING count(*) >= 2
         )
         SELECT m.*, coalesce(c.sigla, m.group_id::VARCHAR) AS sigla
-        FROM metricas m JOIN janela j USING (group_id, inicio, fim)
-        LEFT JOIN dim_colecao c USING (group_id)
-        WHERE j.fim > j.inicio
+        FROM metricas m LEFT JOIN dim_colecao c USING (group_id)
         ORDER BY sigla, carteira
-    """, [fee, fee]).df()
+    """, {
+        "fee": fee, "strategies": list(strategies), "strategy_count": len(strategies),
+    }).df()

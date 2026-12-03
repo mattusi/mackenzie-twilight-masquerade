@@ -110,3 +110,37 @@ def test_placar_turma_inclui_benchmarks_com_taxa_zero():
         assert set(score.loc[score["sigla"] == "BLK", "carteira"]) == {
             "selado", "cesta_raras", "propria", "cdi", "dolar"
         }
+        pair = class_score(db, 0.15, strategies=("selado", "cdi"))
+        returns = pair[pair["sigla"] == "DRI"].set_index("carteira")["retorno"]
+        assert returns.to_dict() == pytest.approx({"cdi": .02, "selado": -.082})
+
+
+def test_placar_compara_as_datas_em_comum_de_cada_par():
+    with duckdb.connect() as db:
+        db.execute("CREATE TABLE dim_colecao AS SELECT 23473 AS group_id, 'TWM' AS sigla")
+        db.execute("""
+            CREATE TABLE carteira_turma AS
+            SELECT data, 23473 AS group_id, carteira, valor AS valor_brl,
+                   valor / 1000 - 1 AS retorno_acumulado, taxa AS taxa_venda
+            FROM (VALUES
+                (DATE '2026-12-01', 'cdi', 1000.0, 0.0),
+                (DATE '2026-12-02', 'cdi', 1000.0, 0.15),
+                (DATE '2026-12-02', 'cdi', 999.0, 0.0),
+                (DATE '2026-12-03', 'cdi', 1010.0, 0.0),
+                (DATE '2026-12-04', 'cdi', 1200.0, 0.0),
+                (DATE '2026-12-02', 'selado', 900.0, 0.15),
+                (DATE '2026-12-03', 'selado', 990.0, 0.15),
+                (DATE '2026-12-03', 'dolar', 1000.0, 0.0)
+            ) AS observacoes(data, carteira, valor, taxa)
+        """)
+        score = class_score(db, .15).set_index("carteira")
+        assert score.loc["selado", "retorno"] == pytest.approx(-.01)
+        assert score.loc["cdi", "retorno"] == pytest.approx(.20)
+
+        pair = class_score(db, .15, strategies=("selado", "cdi")).set_index("carteira")
+        assert pair["inicio"].dt.day.tolist() == [2, 2]
+        assert pair["fim"].dt.day.tolist() == [3, 3]
+        assert pair["observacoes"].tolist() == [2, 2]
+        assert pair.loc["selado", "retorno"] == pytest.approx(.10)
+        assert pair.loc["cdi", "retorno"] == pytest.approx(.01)
+        assert class_score(db, .15, strategies=("selado", "dolar")).empty

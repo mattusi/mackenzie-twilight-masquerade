@@ -10,6 +10,8 @@ import pytest
 
 from tcg import __main__ as cli, pipeline
 from tcg.backup import backup_raw
+from tcg.gold import load_class_portfolios
+from tcg.portfolio import COMMON_SCHEMA, DETAIL_SCHEMA
 from tcg.storage import GROUP
 
 
@@ -84,6 +86,9 @@ def test_rebuild_reconcilia_publica_e_finaliza_cdi(tmp_path, lake):
     first_rows = pq.read_table(pa.BufferReader(lake.read(portfolio_key))).to_pylist()
     assert len(first_rows) == 10
     assert {row["data"] for row in first_rows} == {date(2026, 12, 2)}
+    with duckdb.connect(str(tmp_path / "lakehouse.duckdb"), read_only=True) as db:
+        assert db.execute("SELECT max(data) FROM carteira_turma").fetchone() == (date(2026, 12, 2),)
+        assert db.execute("SELECT bool_or(cdi_pendente) FROM carteira_propria").fetchone() == (True,)
     lake.add("bcb_cdi", "2026-12-04", "cdi-reconciliacao-fixture.json",
              [{"data": "03/12/2026", "valor": "0.05"}])
     pipeline.rebuild(lake, tmp_path, publish=True)
@@ -95,6 +100,30 @@ def test_rebuild_reconcilia_publica_e_finaliza_cdi(tmp_path, lake):
     with duckdb.connect(str(tmp_path / "lakehouse.duckdb"), read_only=True) as db:
         assert db.execute("SELECT count(*) FROM fato_preco_diario").fetchone() == (2,)
         assert not db.execute("SELECT bool_or(cdi_pendente) FROM carteira_propria").fetchone()[0]
+        assert db.execute("SELECT max(data) FROM carteira_turma").fetchone() == (date(2026, 12, 3),)
+
+
+def test_placar_prefere_canonico_e_preserva_dia_apenas_no_legado(tmp_path, monkeypatch):
+    lake = FixtureLake()
+    prefix = "gold_turma/carteira/group_id=24269"
+    legacy = f"{prefix}/carteira-2026-12-02.parquet"
+    canonical = f"{prefix}/carteira.parquet"
+    (tmp_path / prefix).mkdir(parents=True)
+    monkeypatch.setattr(lake, "uri", lambda key: str(tmp_path / key))
+
+    def row(day, value):
+        return dict(data=date(2026, 12, day), group_id=24269, carteira="selado",
+                    valor_brl=value, retorno_acumulado=value / 1000 - 1, taxa_venda=.15)
+
+    for key, rows in ((legacy, [row(1, 900), row(2, 1100)]), (canonical, [row(2, 1000)])):
+        pq.write_table(pa.Table.from_pylist(rows, schema=COMMON_SCHEMA), tmp_path / key)
+        lake.objects[key] = b""
+
+    with duckdb.connect() as db:
+        load_class_portfolios(db, pa.Table.from_pylist([], schema=DETAIL_SCHEMA), lake)
+        assert db.execute("SELECT day(data), valor_brl FROM carteira_turma ORDER BY data").fetchall() == [
+            (1, 900.0), (2, 1000.0),
+        ]
 
 
 def test_portao_retem_gold_divergente(lake, tmp_path, monkeypatch):

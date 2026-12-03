@@ -254,13 +254,15 @@ def portfolio_panel(db):
     if score.empty:
         st.info("O placar precisa de duas datas publicadas por coleção na taxa selecionada.")
         return
-    comparisons = score.pivot(index="sigla", columns="carteira", values="retorno")
+    st.caption("Cada comparação usa as datas finalizadas em comum das duas estratégias.")
     left, middle, right = st.columns(3)
     for col, a, b, label in [
         (left, "selado", "cdi", "Selados acima do CDI"),
         (middle, "cesta_raras", "dolar", "Cesta de raras acima do dólar"),
     ]:
-        pairs = comparisons.reindex(columns=[a, b]).dropna()
+        compared = query.class_score(db, fee, strategies=(a, b))
+        pairs = compared.pivot(index="group_id", columns="carteira", values="retorno")
+        pairs = pairs.reindex(columns=[a, b]).dropna()
         col.metric(label, f"{(pairs[a] > pairs[b]).sum()}/{len(pairs)} coleções")
     assets = score[score["carteira"].isin(["selado", "cesta_raras", "propria"])]
     if not assets.empty:

@@ -49,16 +49,20 @@ def load_class_portfolios(db, local, lake):
         class_query = f"""
             UNION ALL
             SELECT data::DATE, group_id::INTEGER, carteira::VARCHAR,
-                   valor_brl::DOUBLE, retorno_acumulado::DOUBLE, taxa_venda::DOUBLE
-            FROM read_parquet(?, union_by_name=true, hive_partitioning=false)
+                   valor_brl::DOUBLE, retorno_acumulado::DOUBLE, taxa_venda::DOUBLE,
+                   ends_with(filename, '/carteira.parquet') AS canonico
+            FROM read_parquet(?, union_by_name=true, hive_partitioning=false, filename=true)
         """
     db.execute(
         f"""CREATE TABLE carteira_turma AS
             SELECT {cols} FROM (
-                SELECT {cols} FROM carteira_local {class_query}
+                SELECT {cols}, true AS canonico
+                FROM carteira_local WHERE NOT cdi_pendente
+                {class_query}
             )
             QUALIFY row_number() OVER (
-                PARTITION BY data, group_id, carteira, taxa_venda ORDER BY valor_brl DESC
+                PARTITION BY data, group_id, carteira, taxa_venda
+                ORDER BY canonico DESC, valor_brl DESC
             ) = 1""",
         [keys] if keys else [],
     )
