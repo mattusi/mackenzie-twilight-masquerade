@@ -1,7 +1,9 @@
 """Coleta respostas JSON originais em chaves particionadas por dia UTC."""
 
+from contextlib import nullcontext
 from datetime import datetime, timedelta, timezone
 from email.utils import parsedate_to_datetime
+from hashlib import sha256
 import logging
 from time import sleep
 
@@ -28,25 +30,30 @@ def http_session():
     return session
 
 
+
+def cdi_request(day):
+    cdi_format = "%d/%m/%Y"
+    start = day - timedelta(days=14)
+    return ("bcb_cdi", "cdi.json", CDI, {
+        "formato": "json", "dataInicial": f"{start:{cdi_format}}", "dataFinal": f"{day:{cdi_format}}",
+    })
+
+
 def markets_and_rates(day):
     ptax_format = "%m-%d-%Y"
-    cdi_format = "%d/%m/%Y"
     date_quote = f"'{day:{ptax_format}}'"
     prior = day - timedelta(days=1)
     ptax_start = day - timedelta(days=7)
-    cdi_start = day - timedelta(days=14)
     return (
-        ("tcgplayer", "products.json", f"{TCG}/products", None),
         ("tcgplayer", "prices.json", f"{TCG}/prices", None),
+        ("tcgplayer", "products.json", f"{TCG}/products", None),
         ("bcb_ptax", "cotacao.json", f"{PTAX}/CotacaoMoedaDia(moeda=@moeda,dataCotacao=@dataCotacao)",
          {"@moeda": "'USD'", "@dataCotacao": date_quote, "$format": "json"}),
         ("bcb_ptax", "historico.json",
          f"{PTAX}/CotacaoMoedaPeriodo(moeda=@moeda,dataInicial=@dataInicial,dataFinalCotacao=@dataFinalCotacao)",
          {"@moeda": "'USD'", "@dataInicial": f"'{ptax_start:{ptax_format}}'",
           "@dataFinalCotacao": f"'{prior:{ptax_format}}'", "$format": "json"}),
-        ("bcb_cdi", "cdi.json", CDI,
-         {"formato": "json", "dataInicial": f"{cdi_start:{cdi_format}}",
-          "dataFinal": f"{day:{cdi_format}}"}),
+        cdi_request(day),
     )
 
 
@@ -66,30 +73,53 @@ def validate_response(response, source, filename, day):
         raise ValueError("Formato CDI inválido")
 
 
-def collect(lake, day=None, session=None, pause=sleep):
-    day = day or datetime.now(timezone.utc).date()
-    own_session = session is None
-    session = session or http_session()
-    errors = []
-    try:
-        for source, filename, url, params in markets_and_rates(day):
-            key = f"raw/{source}/{GROUP}/data={day}/{filename}"
+def fetch_response(session, request, day):
+    source, filename, url, params = request
+    response = session.get(url, params=params, timeout=(10, 35))
+    validate_response(response, source, filename, day)
+    return response.content
+
+
+def collect(lake, day=None, session=None, pause=sleep, *, now=None, replay=False):
+    now = now or datetime.now(timezone.utc)
+    day = day or now.date()
+    pending = {}
+    for request in markets_and_rates(day):
+        source, filename, _, _ = request
+        key = f"raw/{source}/{GROUP}/data={day}/{filename}"
+        if lake.exists(key):
+            LOG.info("Bruto já disponível: %s", key)
+        else:
+            pending[key] = request
+    if not pending:
+        return
+    if replay or day != now.date():
+        raise RuntimeError(f"Não há uma coleta completa para repetir em {day}.")
+    if now.hour < 20:
+        raise RuntimeError("A coleta do dia começa após as 20h UTC.")
+
+    staged = {}
+    with (nullcontext(session) if session is not None else http_session()) as client:
+        for key, request in pending.items():
             try:
-                if lake.exists(key):
-                    LOG.info("Bruto já disponível: %s", key)
-                    continue
                 pause(0.12)
-                response = session.get(url, params=params, timeout=(10, 35))
-                validate_response(response, source, filename, day)
-                if lake.put_new(key, response.content, "application/json"):
-                    LOG.info("Bruto coletado: %s", key)
-                else:
-                    LOG.info("Bruto já gravado em outra execução: %s", key)
+                staged[key] = fetch_response(client, request, day)
             except (requests.RequestException, ValueError) as error:
-                LOG.error("Coleta de %s falhou: %s", key, error)
-                errors.append(key)
-    finally:
-        if own_session:
-            session.close()
-    if errors:
-        raise RuntimeError(f"Coleta incompleta para {day}: {', '.join(errors)}")
+                raise RuntimeError(f"Coleta incompleta para {day} em {key}: {error}") from error
+    for key, payload in staged.items():
+        if lake.put_new(key, payload, "application/json"):
+            LOG.info("Bruto coletado: %s", key)
+        else:
+            LOG.info("Bruto já gravado em outra execução: %s", key)
+
+
+def reconcile_cdi(lake, day=None, session=None):
+    day = day or datetime.now(timezone.utc).date()
+    with (nullcontext(session) if session is not None else http_session()) as client:
+        payload = fetch_response(client, cdi_request(day), day)
+    digest = sha256(payload).hexdigest()[:16]
+    key = f"raw/bcb_cdi/{GROUP}/data={day}/cdi-reconciliacao-{digest}.json"
+    if lake.put_new(key, payload, "application/json"):
+        LOG.info("Janela de CDI reconciliada: %s", key)
+    else:
+        LOG.info("Janela de CDI já disponível: %s", key)

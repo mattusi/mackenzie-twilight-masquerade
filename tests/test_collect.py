@@ -75,3 +75,81 @@ def test_minio_recusa_sobrescrita_e_condicao_de_corrida(monkeypatch):
             lake.put_new(key.replace("23473", "99999"), b"x")
         with pytest.raises(ClientError):
             lake.s3.put_object(Bucket=lake.bucket, Key=key, Body=b"x", IfNoneMatch="*")
+
+
+class MemoryRaw:
+    def __init__(self):
+        self.objects = {}
+
+    def exists(self, key):
+        return key in self.objects
+
+    def put_new(self, key, body, content_type):
+        if key in self.objects:
+            return False
+        self.objects[key] = body
+        return True
+
+
+def test_coletor_valida_lote_e_replay_usando_vcr(monkeypatch):
+    from datetime import datetime, timezone
+    import json
+
+    import requests
+
+    from tcg.collect import CDI, collect, reconcile_cdi
+
+    fixture = Path(__file__).parent / "fixtures" / "tcgcsv.yaml"
+    lake = MemoryRaw()
+    calls = []
+    now = datetime(2026, 12, 2, 20, 30, tzinfo=timezone.utc)
+    with http_session() as session:
+        original_get = session.get
+
+        def get(url, **options):
+            calls.append(url)
+            if url.startswith(TCG):
+                return original_get(url, **options)
+            response = requests.Response()
+            response.status_code = 200
+            response._content = json.dumps([] if url == CDI else {"value": []}).encode()
+            return response
+
+        monkeypatch.setattr(session, "get", get)
+        with vcr.use_cassette(str(fixture), record_mode="none"):
+            collect(lake, session=session, pause=lambda _: None, now=now)
+        assert len(lake.objects) == 5
+        assert calls[:2] == [f"{TCG}/prices", f"{TCG}/products"]
+        calls.clear()
+        collect(lake, day=now.date(), session=session, now=now, replay=True)
+        assert not calls and len(lake.objects) == 5
+        reconcile_cdi(lake, day=now.date(), session=session)
+        reconcile_cdi(lake, day=now.date(), session=session)
+        assert calls == [CDI, CDI]
+        assert len(lake.objects) == 6
+        assert any("cdi-reconciliacao-" in key for key in lake.objects)
+
+
+@pytest.mark.parametrize("hour,replay,blocked", [
+    (9, False, "20h UTC"), (21, True, "coleta completa"), (21, False, "ainda não publicou"),
+])
+def test_coletor_nao_grava_antes_da_fonte(hour, replay, blocked):
+    from datetime import datetime, timezone
+
+    import requests
+
+    from tcg.collect import collect
+
+    class EarlierSnapshot:
+        def get(self, url, **options):
+            response = requests.Response()
+            response.status_code = 200
+            response.headers["Last-Modified"] = "Wed, 02 Dec 2026 20:03:25 GMT"
+            response._content = b'{"success": true, "results": [{"productId": 1}]}'
+            return response
+
+    lake = MemoryRaw()
+    now = datetime(2026, 12, 3, hour, tzinfo=timezone.utc)
+    with pytest.raises(RuntimeError, match=blocked):
+        collect(lake, session=EarlierSnapshot(), pause=lambda _: None, now=now, replay=replay)
+    assert not lake.objects
