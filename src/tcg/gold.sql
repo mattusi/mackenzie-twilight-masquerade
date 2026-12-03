@@ -35,12 +35,17 @@ WITH fechamento AS (
     SELECT * FROM cambio_diario
     WHERE boletim = 'Fechamento' AND cotacao_venda > 0 AND cotacao_compra > 0
     QUALIFY row_number() OVER (
-        PARTITION BY data ORDER BY data_hora_cotacao DESC NULLS LAST, arquivo
+        PARTITION BY data
+        ORDER BY CASE WHEN arquivo LIKE 's3://%' THEN 1 ELSE 0 END,
+                 data_hora_cotacao DESC NULLS LAST, arquivo
     ) = 1
 ), cdi AS (
     SELECT * FROM cdi_diario
     WHERE taxa_dia >= 0 AND isfinite(taxa_dia)
-    QUALIFY row_number() OVER (PARTITION BY data ORDER BY arquivo) = 1
+    QUALIFY row_number() OVER (
+        PARTITION BY data
+        ORDER BY CASE WHEN arquivo LIKE 's3://%' THEN 1 ELSE 0 END, arquivo
+    ) = 1
 )
 SELECT d.data, c.data AS data_ptax, c.cotacao_compra, c.cotacao_venda,
        coalesce(i.taxa_dia, 0.0) AS taxa_dia, i.data IS NOT NULL AS cdi_publicado,

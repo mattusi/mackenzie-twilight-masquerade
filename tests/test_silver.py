@@ -4,7 +4,7 @@ import json
 import pytest
 from pydantic import ValidationError
 
-from tcg.silver import parse_price, read_silver, stage_silver
+from tcg.silver import parse_price, parse_ptax, read_silver, stage_silver
 
 DAY = date(2026, 12, 2)
 PRODUCT = {"groupId": 23473, "productId": 1, "name": "Carta",
@@ -43,3 +43,33 @@ def test_contrato_parquet_e_quarentena(tmp_path):
     assert len(rejects) == 2
     assert all(item["motivo"] and item["chave_raw"] for item in rejects)
     assert len(stage_silver(tables, rejects, tmp_path)) == 5
+
+
+def test_parse_ptax_aceita_fechamento_ptax_e_ignora_intermediario():
+    key = "raw/bcb_ptax/group_id=23473/data=2026-12-02/cotacao.json"
+    daily = parse_ptax({
+        "tipoBoletim": "Fechamento PTAX",
+        "cotacaoCompra": 5.5906,
+        "cotacaoVenda": 5.5912,
+        "dataHoraCotacao": "2026-12-02 13:03:17.77758",
+    }, DAY, key)
+    assert daily is not None
+    assert daily.data == DAY
+    assert daily.boletim == "Fechamento"
+    assert daily.cotacao_venda == pytest.approx(5.5912)
+    period = parse_ptax({
+        "tipoBoletim": "Fechamento",
+        "cotacaoCompra": 5.5680,
+        "cotacaoVenda": 5.5686,
+        "dataHoraCotacao": "2026-12-01 13:08:23.326880",
+    }, DAY, key)
+    assert period is not None and period.boletim == "Fechamento"
+    assert parse_ptax({"tipoBoletim": "Abertura"}, DAY, key) is None
+    assert parse_ptax({"tipoBoletim": "Intermediário"}, DAY, key) is None
+    with pytest.raises(ValueError, match="posterior"):
+        parse_ptax({
+            "tipoBoletim": "Fechamento PTAX",
+            "cotacaoCompra": 5.59,
+            "cotacaoVenda": 5.60,
+            "dataHoraCotacao": "2026-12-03 13:00:00",
+        }, DAY, key)

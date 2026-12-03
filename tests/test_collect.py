@@ -153,3 +153,25 @@ def test_coletor_nao_grava_antes_da_fonte(hour, replay, blocked):
     with pytest.raises(RuntimeError, match=blocked):
         collect(lake, session=EarlierSnapshot(), pause=lambda _: None, now=now, replay=replay)
     assert not lake.objects
+
+
+def test_put_derived_bloqueia_raw_e_outra_colecao():
+    written = []
+
+    class StubS3:
+        def put_object(self, **kwargs):
+            written.append((kwargs["Bucket"], kwargs["Key"], kwargs["Body"]))
+
+    lake = object.__new__(Lake)
+    lake.bucket = "tcg"
+    lake.s3 = StubS3()
+    with pytest.raises(ValueError, match="camadas derivadas"):
+        lake.put_derived("raw/tcgplayer/group_id=23473/data=2026-12-02/prices.json", b"x")
+    with pytest.raises(ValueError, match="fora da partição"):
+        lake.put_derived("silver/cambio_diario/group_id=99999/cambio.parquet", b"x")
+    assert lake.put_derived("silver/cambio_diario/group_id=23473/cambio.parquet", b"ok1")
+    assert lake.put_derived("gold_turma/carteira/group_id=23473/carteira.parquet", b"ok2")
+    assert written == [
+        ("tcg", "silver/cambio_diario/group_id=23473/cambio.parquet", b"ok1"),
+        ("tcg", "gold_turma/carteira/group_id=23473/carteira.parquet", b"ok2"),
+    ]

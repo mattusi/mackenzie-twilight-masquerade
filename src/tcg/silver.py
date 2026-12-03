@@ -120,14 +120,14 @@ def parse_price(raw, day, key):
 
 
 def parse_ptax(raw, day, key):
-    if raw["tipoBoletim"] != "Fechamento":
+    if raw["tipoBoletim"] not in {"Fechamento", "Fechamento PTAX"}:
         return None
     stamp = datetime.fromisoformat(raw["dataHoraCotacao"])
     if stamp.date() > day:
         raise ValueError("Boletim posterior à coleta")
     return Cambio(data=stamp.date(), cotacao_compra=raw["cotacaoCompra"],
                   cotacao_venda=raw["cotacaoVenda"], data_hora_cotacao=stamp,
-                  boletim=raw["tipoBoletim"], chave_raw=key)
+                  boletim="Fechamento", chave_raw=key)
 
 
 def parse_cdi(raw, day, key):
@@ -241,27 +241,17 @@ def publish_silver(lake, tables, rejects):
     for name, table in tables.items():
         prefix = f"silver/{name}/{GROUP}"
         _, _, basename, _ = CONTRACT[name]
-        rows = table.to_pylist()
         if name == "preco_diario":
             by_day = defaultdict(list)
-            for row in rows:
+            for row in table.to_pylist():
                 by_day[row["data"]].append(row)
-            batches = {f"data={day}/{basename}.parquet": batch for day, batch in by_day.items()}
+            for day, batch in by_day.items():
+                key = f"{prefix}/data={day}/{basename}.parquet"
+                if lake.put_new(key, parquet_bytes(parquet_table(name, batch))):
+                    LOG.info("Silver publicada: %s", key)
         else:
-            existing = [key for key in lake.keys(f"{prefix}/") if key.endswith(".parquet")]
-            published = {
-                row_key(name, row)
-                for key in existing
-                for row in pq.read_table(pa.BufferReader(lake.read(key))).to_pylist()
-            }
-            batch = [row for row in rows if row_key(name, row) not in published]
-            if existing:
-                digest = sha256(repr([row_key(name, row) for row in batch]).encode()).hexdigest()[:12]
-                basename = f"{basename}-{digest}"
-            batches = {f"{basename}.parquet": batch} if batch or not existing else {}
-        for filename, batch in batches.items():
-            key = f"{prefix}/{filename}"
-            if lake.put_new(key, parquet_bytes(parquet_table(name, batch))):
+            key = f"{prefix}/{basename}.parquet"
+            if lake.put_derived(key, parquet_bytes(table)):
                 LOG.info("Silver publicada: %s", key)
     if rejects:
         payload = "".join(json.dumps(row, ensure_ascii=False) + "\n" for row in rejects).encode()

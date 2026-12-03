@@ -88,6 +88,15 @@ class Lake:
             raise
         return True
 
+    def put_derived(self, key, body, content_type="application/octet-stream"):
+        parts = key.split("/")
+        if GROUP not in parts:
+            raise ValueError(f"Escrita fora da partição {GROUP}: {key}")
+        if parts[0] not in {"silver", "gold", "gold_turma"}:
+            raise ValueError(f"Sobrescrita proibida fora das camadas derivadas: {key}")
+        self.s3.put_object(Bucket=self.bucket, Key=key, Body=body, ContentType=content_type)
+        return True
+
     def uri(self, key):
         return f"s3://{self.bucket}/{key}"
 
