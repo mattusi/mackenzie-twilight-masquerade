@@ -93,6 +93,7 @@ class Lake:
 
     def configure_duckdb(self, connection):
         endpoint = urlsplit(self.endpoint)
+        connection.execute("INSTALL httpfs")
         connection.execute("LOAD httpfs")
         connection.execute(
             """CREATE OR REPLACE TEMPORARY SECRET turma (

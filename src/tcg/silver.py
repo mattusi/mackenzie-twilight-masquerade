@@ -167,7 +167,7 @@ def raw_days(lake):
     }
 
 
-def read_silver(lake):
+def read_silver(lake, price_counts=None):
     rows = {name: {} for name in CONTRACT}
     rows["colecao"][(GROUP_ID,)] = COLLECTION.model_dump()
     rejects = []
@@ -183,7 +183,9 @@ def read_silver(lake):
     ]
     for source, filename, envelope, name, parser in sources:
         for key in sorted(lake.keys(f"raw/{source}/{GROUP}/data=")):
-            if not key.endswith(f"/{filename}"):
+            leaf = key.rsplit("/", 1)[-1]
+            cdi_closeout = name == "cdi_diario" and leaf.startswith("cdi-reconciliacao-") and leaf.endswith(".json")
+            if leaf != filename and not cdi_closeout:
                 continue
             day = date.fromisoformat(key.split("/")[-2].removeprefix("data="))
             if source == "tcgplayer" and day not in complete_days:
@@ -191,6 +193,8 @@ def read_silver(lake):
                 continue
             document = json.loads(lake.read(key))
             source_rows = document[envelope] if envelope else document
+            if name == "preco_diario" and price_counts is not None:
+                price_counts[key] = len(source_rows)
             seen = set()
             for item in source_rows:
                 try:
