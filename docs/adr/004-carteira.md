@@ -27,6 +27,12 @@ apenas a última observação do mesmo acabamento e sinalizam a data.
   `dolar` somente com `taxa_venda = 0.0` (enquanto gravam as carteiras TCG com
   `taxa_venda = 0.15`) continuam incluídos na comparação a 15%, pois a taxa de
   venda não altera o rendimento de CDI nem de dólar.
+- **Datas do placar:** a comparação usa pelo menos duas datas finalizadas
+  em comum para cada par (selado/CDI e cesta/dólar). Se a data em comum
+  inicial for posterior à primeira observação da coleção, o retorno de
+  cada série parte do valor de liquidação na primeira data em comum.
+  Quando a comparação inclui o D0, o retorno continua sobre os R$ 1.000
+  aportados. A tabela de estratégias mantém as datas de cada série.
 - **Atraso do CDI na janela final:** o BCB publica o CDI de sexta-feira apenas
   no dia útil seguinte (segunda-feira). Por isso, no fechamento de sábado
   `12/12`, as datas `11/12` e `12/12` podem permanecer provisórias caso o BCB

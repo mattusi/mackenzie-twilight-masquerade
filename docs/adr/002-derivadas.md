@@ -13,5 +13,9 @@ No bucket, a escrita separa objetos imutáveis de tabelas derivadas cumulativas:
   `gold_turma/carteira/group_id=23473/carteira.parquet`) para que a leitura da
   turma funcione tanto com curinga quanto pelo caminho exato do enunciado.
 
+Na leitura das carteiras da turma, a chave canônica prevalece sobre
+arquivos legados para a mesma data, coleção, estratégia e taxa. Uma linha
+que existe apenas em um arquivo legado segue disponível.
+
 Qualquer substituição de objeto já existente no bucket compartilhado exige
 autorização prévia do aluno (ver `AGENTS.md`).
