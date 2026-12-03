@@ -57,20 +57,25 @@ PYTHONPATH=src uv run --locked python -m tcg executar --publicar
 PYTHONPATH=src uv run --locked python -m tcg reconstruir --publicar
 ```
 
-A coleta diária começou em **02/12/2026**, com 262 produtos e 408
-linhas de preço. Dias que faltarem entre coletas aparecem no painel como
-lacunas. A supervisão fica no histórico de execuções do job e em
-[evidências](docs/evidencias/).
+A coleta diária começou em **02/12/2026** (início tardio em relação a 24/10;
+não há coletas diárias no bruto entre **24/10/2026 e 01/12/2026**, período
+consultável apenas na aba local de arquivo histórico do TCGCSV), com 262
+produtos e 408 linhas de preço. Dias que faltarem entre coletas aparecem no
+painel como lacunas e são declarados aqui com data e motivo. A supervisão fica
+no histórico de execuções do job e em [evidências](docs/evidencias/).
 
-O projeto escreve somente em `group_id=23473`. O bruto é imutável.
-A silver segue os cinco Parquets do contrato da turma. A gold e o placar
-são publicados em caminhos datados; o rebuild local pode ser repetido
-com a série disponível. A carteira de um dia útil só é publicada quando
-seu CDI estiver disponível, com exceção do dia de aporte, em que não há
-juros. O painel sinaliza a estimativa pendente até a próxima coleta.
-Em 12/12 às **22h15 de Brasília**, o Actions consulta somente o CDI e
-publica as carteiras que puderem ser finalizadas. O log lista as datas
-ainda provisórias caso o Banco Central não tenha divulgado a taxa.
+O projeto escreve somente em `group_id=23473`. O bruto (`raw/`), os preços
+diários (`silver/preco_diario/group_id=23473/data=.../preco.parquet`) e os
+snapshots datados da gold são imutáveis (`put_new`). As tabelas derivadas
+cumulativas do contrato (`colecao.parquet`, `produto.parquet`, `cambio.parquet`,
+`cdi.parquet` e `gold_turma/carteira/group_id=23473/carteira.parquet`) são
+reconstruídas a partir do bruto e atualizadas nas chaves canônicas (`put_derived`).
+A carteira de um dia útil só é publicada quando seu CDI estiver disponível, com
+exceção do dia de aporte, em que não há juros. O painel sinaliza a estimativa
+pendente até a próxima coleta. Em 12/12 às **22h15 de Brasília**, o Actions
+consulta somente o CDI e publica as carteiras que puderem ser finalizadas. O
+log lista as datas ainda provisórias caso o Banco Central não tenha divulgado
+a taxa.
 
 Para consultar o Parquet da gold diretamente no DuckDB, use
 `read_parquet(caminho, hive_partitioning=false)`. As pastas

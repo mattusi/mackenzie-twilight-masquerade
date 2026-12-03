@@ -43,3 +43,22 @@ completo disponível para demonstrar a coleta.
 | 03/12 às 17h27 BRT | Ver execução agendada no Actions, confirmar nova partição e abrir o ranking com duas datas |
 | 05/12 pela manhã | Demonstrar os três passos e anotar dúvidas ou pendências da avaliação |
 | 12/12 até 23h59 BRT | Atualizar o backup e a listagem, declarar eventuais lacunas no README, conferir a reconciliação do CDI e fechar a auditoria |
+
+## Dúvidas para a mentoria
+
+1. **[RF-08 · ADR 004 · `src/tcg/portfolio.py`]** Em TWM (`2026-12-02`), o
+   Booster Box custa R$ 1.815,46 (> R$ 1.000) e todas as dez cartas mais caras
+   custam mais de R$ 130 (> R$ 100 por carta), então `selado` e `cesta_raras`
+   alocam 0 unidades inteiras e ficam 100% em caixa rendendo CDI. Devemos
+   manter estritamente a regra literal do enunciado?
+2. **[RF-08 · ADR 002 · `src/tcg/portfolio.py`]** Na primeira publicação de
+   02/12 foi gravado `gold_turma/carteira/group_id=23473/carteira-2026-12-02.parquet`,
+   antes de padronizar para a chave canônica `carteira.parquet`. Como o usuário
+   da turma não tem permissão de exclusão no RustFS, o professor prefere remover
+   o arquivo datado antigo para evitar leitura duplicada por colegas sem
+   deduplicação?
+3. **[RF-12 · ADR 004 · `.github/workflows/coleta.yml`]** Como a entrega fecha
+   no sábado `12/12` às 23h59 e o BCB divulga o CDI de sexta-feira (`11/12`)
+   somente na segunda-feira (`14/12`), é preferível reter `11/12` e `12/12`
+   como provisórios fora de `gold_turma/carteira/` ou publicá-los com CDI 0%
+   nessa data limite?

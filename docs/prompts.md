@@ -54,3 +54,32 @@ da Aula 07. O registro da execução atual está no
 [CI](https://github.com/mattusi/mackenzie-twilight-masquerade/actions/runs/47005532013),
 na [exportação da bancada](../aula_07_testes/evidencia_bancada.md) e
 na [auditoria de 14 pontos](auditoria_final.md).
+
+## Auditoria independente e correções · 02/12/2026
+
+> Can you please check GPT sol work to make sure it matches all the reqs for the project? If you need the url for the instructions here it is: https://afonsolelis.github.io/aulas_mackenzie/aulas/data_collection_and_storage/aula_08_mentoria_e_entrega_do_projeto_final/material/material_aula_08_mentoria_e_entrega_do_projeto_final.html#s4
+>
+> Yes please fix them
+>
+> I give my go-ahead
+
+A auditoria independente contra o enunciado da Aula 08 e a página de
+direcionamentos identificou e corrigiu:
+
+- `parse_ptax` descartava `"Fechamento PTAX"` de `CotacaoMoedaDia`, deixando
+  `2026-12-02` ausente da silver própria; `gold.sql` passou a priorizar a
+  silver local no `fato_cambio_diario`.
+- `class_score` passou a incluir benchmarks `cdi`/`dolar` publicados com
+  `taxa_venda = 0.0` por colegas, recuperando `DRI` e `MEG` no placar da turma
+  (6/6 coleções multidiárias).
+- `publish_silver` e `publish_portfolio` passaram a atualizar as chaves
+  canônicas únicas (`colecao.parquet`, `produto.parquet`, `cambio.parquet`,
+  `cdi.parquet`, `carteira.parquet`) via `put_derived` (com `raw/` e snapshots
+  diários mantidos imutáveis via `put_new`).
+- `dashboard/app.py`, `docs/adr/002-derivadas.md`, `docs/adr/004-carteira.md`,
+  `docs/atam.md`, `docs/pendencias_aula08.md`, `docs/rastreabilidade.md`,
+  `docs/auditoria_final.md`, `AGENTS.md`, `README.md`, `specs/spec.md`,
+  `specs/plan.md` e `.github/workflows/coleta.yml` foram alinhados aos requisitos
+  da Aula 08. Após autorização explícita do aluno, `reconstruir --publicar`
+  atualizou as derivadas canônicas no RustFS (verificadas via DuckDB `DESCRIBE`)
+  e os commits foram registrados na ordem SDD e enviados ao GitHub.

@@ -15,3 +15,4 @@ gold/group_id=23473/data=2026-12-02/dim_produto.parquet
 gold/group_id=23473/data=2026-12-02/fato_cambio_diario.parquet
 gold/group_id=23473/data=2026-12-02/fato_preco_diario.parquet
 gold_turma/carteira/group_id=23473/carteira-2026-12-02.parquet
+gold_turma/carteira/group_id=23473/carteira.parquet

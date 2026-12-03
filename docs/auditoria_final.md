@@ -1,38 +1,35 @@
 # Auditoria final · 02/12/2026
 
-Conferência pelos 14 itens da Aula 08. A edição de código e a coleta
-diária permanecem no histórico do repositório e do RustFS.
+Conferência independente pelos 14 itens da Aula 08 após correção dos defeitos
+identificados na auditoria (`Fechamento PTAX`, prioridade local no `gold.sql`,
+benchmarks de taxa zero no placar da turma, chaves canônicas derivadas e
+documentação SDD/rastreabilidade).
 
 | # | Item | Estado | Evidência | Lacuna |
 | --- | --- | --- | --- | --- |
-| 1 | Artefatos SDD | Parcial | [Regras do agente](../AGENTS.md), [especificação](../specs/spec.md#L5), [plano](../specs/plan.md), [tarefas](../specs/tasks.md), [ATAM](atam.md), [ADRs](adr/), [matriz](rastreabilidade.md) e [registro](prompts.md) | A execução original foi registrada numa conversa. O formato CREATE por etapa foi redigido depois, em retrospecto |
-| 2 | Coleta | Cumprido | [Coletor e preflight](../src/tcg/collect.py#L83), [teste com VCR e horário](../tests/test_collect.py), [edição agendada](../.github/workflows/coleta.yml#L4) | Primeiro disparo por horário previsto em 03/12 |
-| 3 | Bruto | Cumprido | [Gravação condicional](../src/tcg/storage.py#L72), [integração MinIO](../tests/test_collect.py#L40), replay confirmado no RustFS e [listagem](evidencias/backup-2026-12-02.txt) | — |
-| 4 | Silver | Cumprido | [Modelos e validação de Parquet](../src/tcg/silver.py), [teste da quarentena](../tests/test_silver.py) e [lote real verificado](evidencias/qualidade-2026-12-02.json) | — |
-| 5 | Gold | Cumprido | [Esquema estrela](../src/tcg/gold.sql), [ADR 003](adr/003-modelo.md) e clone limpo com nove coleções e 50.301 preços | — |
-| 6 | Reprocessamento | Cumprido | [Portão de qualidade](../src/tcg/quality.py#L12), [rebuild](../src/tcg/pipeline.py#L18) e [testes de reconciliação e retenção](../tests/test_pipeline.py) | — |
-| 7 | Dashboard | Parcial | [Painéis Streamlit](../dashboard/app.py#L59) e [testes das métricas](../tests/test_gold.py) | O ranking de valorização da própria coleção aguarda uma segunda data real. A aba do arquivo histórico já está disponível |
-| 8 | Testes | Cumprido | [CI](https://github.com/mattusi/mackenzie-twilight-masquerade/actions/runs/47005532013), com 25 testes de unidade e contrato, 87,47% de cobertura e um teste MinIO; [exportação da Aula 07](../aula_07_testes/evidencia_bancada.md), com 35 mutantes detectados | — |
-| 9 | Rastreabilidade | Cumprido | [Matriz](rastreabilidade.md) com um registro por requisito e commits com tarefa e requisito | Atualizar os estados após a mentoria, se houver pendências |
-| 10 | Ordem SDD | Cumprido | Commits `c523f35` e `af2ea0d` precedem a implementação original. `766b8ea` especifica as correções antes de `a7c6f6e`, `9928545` e `7f26985` | — |
-| 11 | Segredos | Cumprido | [.gitignore](../.gitignore), ambiente local e busca dos valores das credenciais no histórico do Git. O GitHub Actions usa secrets | Repetir a conferência no fechamento |
-| 12 | Lacunas da série | Cumprido | [README](../README.md) e [listagem do bruto](evidencias/backup-2026-12-02.txt). A coleta diária começou em 02/12 e há um dia completo | Registrar no README qualquer falha posterior com data e motivo |
-| 13 | Câmbio | Cumprido | [ASOF JOIN](../src/tcg/gold.sql#L49), fonte BCB no [bruto](evidencias/backup-2026-12-02.txt), [teste de feriado](../tests/test_gold.py) e [reconciliação do CDI](../src/tcg/collect.py#L116) | Conferir a publicação da taxa final pelo BCB |
-| 14 | Desafio da carteira | Cumprido | [Simulação e publicação](../src/tcg/portfolio.py), [ADR 004](adr/004-carteira.md) e [teste de fechamento](../tests/test_pipeline.py). O Parquet de 02/12 contém as cinco estratégias nas duas taxas | A série cresce com as novas coletas |
-
-## Suposições
-
-- A comparação da turma reflete as partições legíveis no momento do rebuild.
-- Os preços do [arquivo anterior a 02/12](evidencias/arquivo-tcgcsv-2026-12-02.md)
-  são snapshots do TCGCSV e aparecem em uma aba de extensão.
-- O roteiro de [mentoria](pendencias_aula08.md) usa a última coleta disponível
-  no horário do atendimento.
+| 1 | Artefatos SDD | Parcial | [AGENTS.md](../AGENTS.md#L1), [persona](00_persona.md), [objetivos](01_objetivos_negocio.md), [spec](../specs/spec.md#L5), [plano](../specs/plan.md#L5), [tarefas](../specs/tasks.md), [ATAM](atam.md#L23), [ADRs](adr/), [matriz](rastreabilidade.md), [dúvidas](pendencias_aula08.md#L47) e [prompts](prompts.md) | A construção inicial foi feita numa única conversa e os blocos CREATE originais foram redigidos em retrospecto |
+| 2 | Coleta | Cumprido | [http_session e collect](../src/tcg/collect.py#L22), [coleta.yml](../.github/workflows/coleta.yml#L4) (janela de retentativa ampliada para `0 120 300` s) e `tests/test_collect.py` | Primeiro disparo automático pelo cron agendado ocorre em 03/12 às 20h27 UTC |
+| 3 | Bruto | Cumprido | [`put_new` e `put_derived`](../src/tcg/storage.py#L72), [teste MinIO](../tests/test_collect.py#L39), [teste `put_derived`](../tests/test_collect.py#L158) e [manifesto](evidencias/backup-2026-12-02.txt) | — |
+| 4 | Silver | Cumprido | [Modelos e `parse_ptax`](../src/tcg/silver.py#L32), [`publish_silver`](../src/tcg/silver.py#L240), `DESCRIBE` dos 5 Parquets no RustFS (`cambio.parquet` com 6 datas incluindo `2026-12-02`) e `tests/test_silver.py` | — |
+| 5 | Gold | Cumprido | [Esquema estrela](../src/tcg/gold.sql#L1), [prioridade local em `fato_cambio_diario`](../src/tcg/gold.sql#L33), [ADR 003](adr/003-modelo.md) e rebuild local com 9 coleções e 50.301 preços | — |
+| 6 | Reprocessamento | Cumprido | [`rebuild`](../src/tcg/pipeline.py#L18), [`validate_batch`](../src/tcg/quality.py#L12) e `tests/test_pipeline.py` (reconciliação, portão e reexecução sem duplicata) | — |
+| 7 | Dashboard | Parcial | [Painéis Streamlit](../dashboard/app.py#L59), [aviso de 0 unidades](../dashboard/app.py#L211), [`class_score`](../src/tcg/analytics.py#L181) e verificação `AppTest` (0 exceções em BRL/USD, Turma e taxas 15%/0%) | Ranking real de Q1 aguarda a segunda data de coleta (03/12) |
+| 8 | Testes | Cumprido | `uv run --locked pytest -q -m 'not docker' --cov=src --cov-fail-under=80` (28 aprovados, 87,72% de cobertura), 1 teste de integração MinIO em job separado ([testes.yml](../.github/workflows/testes.yml#L19)) e [bancada Aula 07](../aula_07_testes/evidencia_bancada.md) | — |
+| 9 | Rastreabilidade | Cumprido | [Matriz](rastreabilidade.md) com os 15 requisitos (ID + texto), todos os 29 testes coletados por `pytest --collect-only -q`, zero módulos de `src/` sem vínculo e as três listas obrigatórias da §11.2 | Atualizar os dois itens `parcial` (`RF-06` e `RNF-02`) após o disparo agendado de 03/12 |
+| 10 | Ordem SDD | Cumprido | Commits `c523f35` e `af2ea0d` precedem o código original; `a517353` precede `fbc013d`; `766b8ea` precede `a7c6f6e`, `9928545` e `7f26985`; correções de 02/12 também registram docs/specs/ADRs antes do código | — |
+| 11 | Segredos | Cumprido | [.gitignore](../.gitignore), `git ls-files` sem `.env` e varredura de `git log -p --all` com 0 ocorrências de chaves/senhas | Repetir a varredura antes do envio final em 12/12 |
+| 12 | Lacunas da série | Cumprido | [README](../README.md#L60) declara início em 02/12/2026 e ausência de coleta diária no bruto entre 24/10 e 01/12 | Registrar qualquer falha futura com data e motivo |
+| 13 | Câmbio | Cumprido | [`parse_ptax`](../src/tcg/silver.py#L122), [`ASOF LEFT JOIN`](../src/tcg/gold.sql#L54), `silver/cambio_diario/group_id=23473/cambio.parquet` publicado no RustFS com `2026-12-02` (`5.5906` / `5.5912`) e `tests/test_gold.py::test_asof_fim_de_semana_feriado_e_dia_util` | — |
+| 14 | Desafio da carteira | Cumprido | [`publish_portfolio`](../src/tcg/portfolio.py#L149), [`class_score`](../src/tcg/analytics.py#L181) (6/6 coleções multidiárias pareadas no placar), `gold_turma/carteira/group_id=23473/carteira.parquet` verificado por `DESCRIBE` no RustFS (10 linhas em 02/12), [ADR 004](adr/004-carteira.md) e `tests/test_portfolio.py` | Tratar na mentoria a eventual remoção do arquivo datado antigo `carteira-2026-12-02.parquet` no bucket |
 
 ## Pendências em ordem de impacto
 
-1. Conferir a coleta automática e os painéis multidiários assim que houver
-   a segunda data. Por enquanto, o replay validado usa 02/12.
-2. Na mentoria, demonstrar o projeto e incorporar eventuais correções à
-   matriz de rastreabilidade.
-3. No fechamento, atualizar a cópia local do bruto, anotar faltas de
-   coleta e conferir se o CDI foi suficiente para todas as datas.
+1. **Confirmar coleta automática de 03/12:** validar o primeiro disparo agendado no GitHub Actions às 20h27 UTC e conferir Q1, Q2, Q3 e carteiras com duas datas reais.
+2. **Mentoria em 05/12:** demonstrar os três passos de [pendencias_aula08.md](pendencias_aula08.md) e alinhar as três dúvidas registradas (0 unidades em `selado`/`cesta_raras`, arquivo antigo `carteira-2026-12-02.parquet` e CDI de 11/12 no sábado 12/12).
+3. **Fechamento em 12/12:** atualizar o backup local do bruto, declarar eventuais lacunas no README, repetir a busca de segredos e atualizar esta auditoria e a matriz.
+
+## Suposições
+
+- A comparação da turma reflete as partições legíveis no RustFS no momento do rebuild.
+- Os preços do [arquivo anterior a 02/12](evidencias/arquivo-tcgcsv-2026-12-02.md) permanecem isolados em Parquet local na aba de extensão, sem alterar silver, gold ou carteiras.
+- A republicação das chaves derivadas canônicas (`cambio.parquet`, `carteira.parquet`) e o envio ao GitHub foram executados após autorização explícita do aluno em 02/12/2026.
