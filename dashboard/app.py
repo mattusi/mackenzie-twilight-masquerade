@@ -9,6 +9,7 @@ import pandas as pd
 import streamlit as st
 
 from tcg import analytics as query
+from tcg.archive import ARCHIVE_NAME
 from tcg.storage import GROUP_ID
 
 DATABASE = Path(os.environ.get("TCG_DB", "dados/lakehouse.duckdb"))
@@ -264,6 +265,68 @@ def portfolio_panel(db):
     })
 
 
+
+def archive_panel(db):
+    st.subheader("Preços anteriores à primeira coleta")
+    st.caption("Snapshots do TCGCSV importados posteriormente, em USD. A coleta diária do projeto começou em 02/12/2026.")
+    parquet = DATABASE.with_name(ARCHIVE_NAME)
+    if not parquet.is_file():
+        parquet = Path(__file__).resolve().parents[1] / "historico" / ARCHIVE_NAME
+    if not parquet.is_file():
+        st.info("Para abrir o arquivo local, execute `PYTHONPATH=src uv run --locked python -m tcg importar-arquivo`.")
+        return
+    path = str(parquet)
+    start, end, days = db.execute(
+        "SELECT min(data), max(data), count(DISTINCT data) FROM read_parquet(?)", [path]
+    ).fetchone()
+    st.caption(f"{days} snapshots disponíveis, de {start:%d/%m/%Y} a {end:%d/%m/%Y}.")
+    options = db.execute("""
+        WITH arquivados AS (
+            SELECT product_id, max(market_price) AS maximo FROM read_parquet(?) GROUP BY product_id
+        )
+        SELECT a.product_id, coalesce(p.nome, 'Produto ' || a.product_id), p.image_url, p.url
+        FROM arquivados a LEFT JOIN dim_produto p
+            ON p.product_id = a.product_id AND p.group_id = ?
+        ORDER BY (p.tipo_produto = 'carta') DESC NULLS LAST, a.maximo DESC NULLS LAST, a.product_id
+    """, [path, GROUP_ID]).fetchall()
+    products = {product_id: (name, image, url) for product_id, name, image, url in options}
+    product_id = st.selectbox("Produto no arquivo", products, format_func=lambda key: products[key][0])
+    name, image, url = products[product_id]
+    if image:
+        st.image(image, width=100, caption=name)
+    if url:
+        st.link_button("Abrir no TCGplayer", url)
+    prices = db.execute("""
+        WITH precos AS (
+            SELECT * FROM read_parquet(?) WHERE product_id = ?
+        ), acabamentos AS (
+            SELECT DISTINCT acabamento FROM precos
+        )
+        SELECT d.data::DATE AS data, a.acabamento, p.market_price,
+               p.arquivo_url, p.membro_arquivo, p.sha256_arquivo
+        FROM generate_series(?::DATE, ?::DATE, INTERVAL 1 DAY) AS d(data)
+        CROSS JOIN acabamentos a LEFT JOIN precos p USING (data, acabamento)
+        ORDER BY d.data, a.acabamento
+    """, [path, product_id, start, end]).df()
+    plot = alt.Chart(prices).mark_line(point=True, invalid="break-paths-show-domains").encode(
+        x=alt.X("data:T", title="Data do snapshot", axis=alt.Axis(format="%d/%m")),
+        y=alt.Y("market_price:Q", title="Preço de mercado (US$)", scale=alt.Scale(zero=False)),
+        color=alt.Color("acabamento:N", title="Acabamento"),
+        tooltip=[alt.Tooltip("data:T", title="Data", format="%d/%m/%Y"),
+                 alt.Tooltip("acabamento:N", title="Acabamento"),
+                 alt.Tooltip("market_price:Q", title="Preço (US$)", format=".2f")],
+    ).properties(height=320)
+    st.altair_chart(plot, width="stretch", key="arquivo")
+    with st.expander("Proveniência dos preços arquivados"):
+        st.caption("A identificação do produto usa o catálogo da coleção. A data e o preço vêm do arquivo diário.")
+        st.dataframe(prices[prices["arquivo_url"].notna()], hide_index=True, column_config={
+            "data": st.column_config.DateColumn("Data do snapshot", format="DD/MM/YYYY"),
+            "acabamento": "Acabamento", "market_price": "Preço de mercado (US$)",
+            "arquivo_url": "URL do arquivo", "membro_arquivo": "Caminho no arquivo",
+            "sha256_arquivo": "SHA-256 do arquivo",
+        })
+
+
 def main():
     st.set_page_config(page_title="Twilight Masquerade · Mercado Pokémon TCG", page_icon="📈", layout="wide")
     st.title("Twilight Masquerade")
@@ -287,13 +350,17 @@ def main():
         gaps = windows.difference(available["data"])
         if not gaps.empty:
             st.warning("Dias sem coleta válida: " + ", ".join(gaps.strftime("%d/%m/%Y")))
-        collection, classroom, portfolio = st.tabs(["Minha coleção", "Histórico da turma", "Carteira de R$ 1.000"])
+        collection, classroom, portfolio, archive = st.tabs([
+            "Minha coleção", "Histórico da turma", "Carteira de R$ 1.000", "Arquivo TCGCSV",
+        ])
         with collection:
             own_panels(db, currency, coverage)
         with classroom:
             class_panels(db, currency, coverage, own)
         with portfolio:
             portfolio_panel(db)
+        with archive:
+            archive_panel(db)
     st.caption("Preços de mercado nos EUA. A simulação usa PTAX e CDI bruto e desconsidera frete, IOF e tributos.")
 
 
