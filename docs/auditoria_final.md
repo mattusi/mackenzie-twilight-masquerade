@@ -15,3 +15,12 @@
 A coleta começou em 02/12/2026. Atividade anterior à primeira observação
 não compõe a série da coleção. O atendimento de mentoria de 05/12 ainda
 está pendente e tem roteiro em `docs/pendencias_aula08.md`.
+
+## Extensão histórica · 02/12/2026
+
+A aba opcional **Arquivo TCGCSV** mostra 39 snapshots de Twilight
+Masquerade anteriores à primeira coleta do job. O Parquet compactado
+inclui somente o grupo da coleção. A origem e o SHA-256 dos arquivos
+são visíveis no painel. O teste de repetição do intervalo a partir
+do cache gerou os mesmos bytes sem acesso à rede.
+[Ver evidência](evidencias/arquivo-tcgcsv-2026-12-02.md).

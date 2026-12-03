@@ -12,3 +12,4 @@
 | RF-08 | OBJ-06 | ADR 004 | `src/tcg/portfolio.py`, `dashboard/app.py` | `tests/test_portfolio.py`, Parquet comum de 02/12 | Atendido | Cinco estratégias, dois cenários e bloqueio de publicação de CDI pendente |
 | RNF-01 | OBJ-01…06 | ADR 002 | `src/tcg/pipeline.py` | `test_reprocessamento_preserva_grao`, rebuild manual no Actions | Atendido | Rebuild local, publicação de novas chaves |
 | RNF-02 | OBJ-01…06 | ADR 001 e 002 | `.github/workflows/`, `README.md` | [Actions](https://github.com/mattusi/mackenzie-twilight-masquerade/actions), evidências de clone e Git | Atendido | Agenda configurada e execução manual confirmada. Primeira execução por horário prevista para 03/12 |
+| RF-09 | OBJ-01 | Plano · extensão do arquivo TCGCSV | `src/tcg/archive.py`, `dashboard/app.py` | `tests/test_archive.py`, [evidência do arquivo](evidencias/arquivo-tcgcsv-2026-12-02.md) | Atendido | A série arquivada tem origem e data próprias, com reprocessamento a partir do cache |

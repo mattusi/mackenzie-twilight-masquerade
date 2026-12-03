@@ -54,11 +54,10 @@ PYTHONPATH=src uv run --locked python -m tcg executar --publicar
 PYTHONPATH=src uv run --locked python -m tcg reconstruir --publicar
 ```
 
-A primeira coleta real foi em **02/12/2026**, com 262 produtos e 408
-linhas de preço. Até essa data não houve lacunas dentro da janela
-observada. O período anterior a 02/12 não foi coletado. Dias que faltarem
-entre observações aparecem no painel como lacunas. A supervisão fica
-no histórico de execuções do job e em [evidências](docs/evidencias/).
+A coleta diária começou em **02/12/2026**, com 262 produtos e 408
+linhas de preço. Dias que faltarem entre coletas aparecem no painel como
+lacunas. A supervisão fica no histórico de execuções do job e em
+[evidências](docs/evidencias/).
 
 O projeto escreve somente em `group_id=23473`. O bruto é imutável.
 A silver segue os cinco Parquets do contrato da turma. A gold e o placar
@@ -71,6 +70,29 @@ Para consultar o Parquet da gold diretamente no DuckDB, use
 `read_parquet(caminho, hive_partitioning=false)`. As pastas
 `group_id=23473/data=...` identificam o dono e a data do snapshot. As
 colunas no arquivo registram a coleção e o dia de cada observação.
+
+## Arquivo histórico do TCGCSV
+
+A aba **Arquivo TCGCSV** apresenta os preços históricos em USD, por
+produto e acabamento. A importação recupera as datas do arquivo publicadas
+pelo TCGCSV de **24/10/2026 a 01/12/2026**. O repositório inclui 39 dias
+e 15.923 observações de TWM em [Parquet](historico/arquivo_tcgcsv.parquet).
+Os painéis avaliados e a carteira usam a série coletada pelo job a partir
+de 02/12.
+
+Com 7-Zip (`7z` ou `7zz`) ou `bsdtar` disponível no terminal:
+
+```sh
+PYTHONPATH=src uv run --locked python -m tcg importar-arquivo
+```
+
+O comando gera `dados/arquivo_tcgcsv.parquet`, que tem prioridade sobre
+a cópia do repositório no painel. A importação reutiliza cada download no cache
+`~/.local/share/mackenzie-twm/arquivo-tcgcsv/`. É possível selecionar outro
+intervalo pré-coleta com `--inicio AAAA-MM-DD --fim AAAA-MM-DD`. Cada
+observação conserva a URL do snapshot, o caminho da coleção no arquivo e
+o SHA-256 do .7z. [Arquivo histórico do TCGCSV](https://tcgcsv.com/faq#are-there-any-past-prices-available) ·
+[Regras de uso](https://tcgcsv.com/docs#usage-guidelines)
 
 ## Métodos e limites
 
@@ -92,7 +114,7 @@ colunas no arquivo registram a coleção e o dia de cada observação.
 
 [Especificação](specs/spec.md) · [Plano](specs/plan.md) · [Tarefas](specs/tasks.md) ·
 [ADRs](docs/adr/) · [ATAM](docs/atam.md) · [Rastreabilidade](docs/rastreabilidade.md) ·
-[Auditoria](docs/auditoria_final.md)
+[Auditoria](docs/auditoria_final.md) · [Registro CREATE](docs/prompts.md)
 
 [Enunciado do projeto](https://afonsolelis.github.io/aulas_mackenzie/pages/projeto_data_collection.html) ·
 [TCGCSV](https://tcgcsv.com/docs) · [Banco Central do Brasil](https://dadosabertos.bcb.gov.br/)
