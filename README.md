@@ -62,7 +62,9 @@ não há coletas diárias no bruto entre **24/10/2026 e 01/12/2026**, período
 consultável apenas na aba local de arquivo histórico do TCGCSV), com 262
 produtos e 408 linhas de preço. Dias que faltarem entre coletas aparecem no
 painel como lacunas e são declarados aqui com data e motivo. A supervisão fica
-no histórico de execuções do job e em [evidências](docs/evidencias/).
+no histórico de execuções do job e em [evidências](docs/evidencias/). Em 03/12,
+o snapshot foi [recuperado manualmente](docs/auditoria_final.md#verificação-de-0312)
+após a ausência do disparo agendado.
 
 O projeto escreve somente em `group_id=23473`. O bruto (`raw/`), os preços
 diários (`silver/preco_diario/group_id=23473/data=.../preco.parquet`) e os

@@ -99,3 +99,26 @@ podia excluir a estratégia comparada. Depois do pedido de ajuste, a
 registraram a regra de datas em comum antes da correção com testes.
 A [auditoria final](auditoria_final.md) registra a verificação do RustFS
 e do backup.
+
+## Verificação do agendamento no GitHub Actions · 03/12/2026
+
+> Can you please check the github actions scheduled runs and see if the daily collection is running?
+>
+> Ok so just confirming there isn't anything wrong with the yml or the script themselfs? this was a github error?
+>
+> Got it, please update the PROMPTS.md file and commit and push the changes
+
+A conferência no GitHub Actions (`mattusi/mackenzie-twilight-masquerade`)
+confirmou que o workflow [coleta.yml](../.github/workflows/coleta.yml)
+permanece `active` em `main`, sem nenhum disparo automático (`schedule`)
+registrado para a janela de 03/12 às 20h27 UTC (17h27 BRT) — todas as
+três execuções anteriores foram manuais (`workflow_dispatch`). A revisão
+do YAML (parse, expressões cron POSIX `'27 20 2-12 12 *'` e
+`'15 1 13 12 *'`, guardas `if:` e timeout) e dos scripts de coleta e
+rebuild (`src/tcg/__main__.py`, `src/tcg/collect.py`,
+`src/tcg/pipeline.py`, `src/tcg/silver.py` e `src/tcg/storage.py`) não
+encontrou erro de configuração ou código; a ausência do disparo foi
+atribuída ao agendador best-effort do GitHub Actions (repositório criado
+há menos de 24 h e instabilidades recentes no serviço). As atualizações
+documentais da [recuperação manual de 03/12](auditoria_final.md#verificação-de-0312)
+foram registradas e enviadas ao repositório.

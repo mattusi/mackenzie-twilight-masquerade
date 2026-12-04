@@ -31,7 +31,7 @@ completo disponível para demonstrar a coleta.
 
    ```sh
    export PYTHONPATH=src
-   uv run --locked python -m tcg coletar --dia 2026-12-02
+   uv run --locked python -m tcg coletar --dia 2026-12-03
    uv run --locked python -m tcg reconstruir
    uv run --locked pytest -q -m 'not docker' --cov=src --cov-fail-under=80
    ```
@@ -40,7 +40,7 @@ completo disponível para demonstrar a coleta.
 
 | Data | Conferência |
 | --- | --- |
-| 03/12 às 17h27 BRT | Ver execução agendada no Actions, confirmar nova partição e abrir o ranking com duas datas |
+| 03/12 às 17h27 BRT | Snapshot recuperado manualmente; nova partição e Q1 com duas datas conferidos na [auditoria](auditoria_final.md#verificação-de-0312). Confirmar próximo disparo no Actions |
 | 05/12 pela manhã | Demonstrar os três passos e anotar dúvidas ou pendências da avaliação |
 | 12/12 até 23h59 BRT | Atualizar o backup e a listagem, declarar eventuais lacunas no README, conferir a reconciliação do CDI e fechar a auditoria |
 

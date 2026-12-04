@@ -9,14 +9,14 @@ PTAX publicada e verificou o placar com datas em comum e CDI pendente.
 | # | Item | Estado | Evidência | Lacuna |
 | --- | --- | --- | --- | --- |
 | 1 | Artefatos SDD | Parcial | [AGENTS.md](../AGENTS.md#L1), [persona](00_persona.md), [objetivos](01_objetivos_negocio.md), [spec](../specs/spec.md#L5), [plano](../specs/plan.md#L5), [tarefas](../specs/tasks.md), [ATAM](atam.md#L23), [ADRs](adr/), [matriz](rastreabilidade.md), [dúvidas](pendencias_aula08.md#L47) e [prompts](prompts.md) | A construção inicial foi feita numa única conversa e os blocos CREATE originais foram redigidos em retrospecto |
-| 2 | Coleta | Cumprido | [http_session e collect](../src/tcg/collect.py#L22), [coleta.yml](../.github/workflows/coleta.yml#L4) (janela de retentativa ampliada para `0 120 300` s) e `tests/test_collect.py` | Primeiro disparo automático pelo cron agendado ocorre em 03/12 às 20h27 UTC |
+| 2 | Coleta | Cumprido | [http_session e collect](../src/tcg/collect.py#L22), [coleta.yml](../.github/workflows/coleta.yml#L4) (janela de retentativa ampliada para `0 120 300` s) e `tests/test_collect.py` | Primeiro disparo agendado sem registro; lote de 03/12 recuperado manualmente |
 | 3 | Bruto | Cumprido | [`put_new` e `put_derived`](../src/tcg/storage.py#L72), [teste MinIO](../tests/test_collect.py#L39), [teste `put_derived`](../tests/test_collect.py#L158) e [manifesto](evidencias/backup-2026-12-02.txt) | — |
 | 4 | Silver | Cumprido | [Modelos e `parse_ptax`](../src/tcg/silver.py#L32), [`publish_silver`](../src/tcg/silver.py#L240), `DESCRIBE` dos 5 Parquets no RustFS (`cambio.parquet` com 6 datas incluindo `2026-12-02`) e `tests/test_silver.py` | — |
 | 5 | Gold | Cumprido | [Esquema estrela](../src/tcg/gold.sql#L1), [prioridade local em `fato_cambio_diario`](../src/tcg/gold.sql#L33), [ADR 003](adr/003-modelo.md) e rebuild local com 9 coleções e 50.301 preços | — |
 | 6 | Reprocessamento | Cumprido | [`rebuild`](../src/tcg/pipeline.py#L18), [`validate_batch`](../src/tcg/quality.py#L12) e `tests/test_pipeline.py` (reconciliação, portão e reexecução sem duplicata) | — |
-| 7 | Dashboard | Parcial | [Painéis Streamlit](../dashboard/app.py#L59), [aviso de 0 unidades](../dashboard/app.py#L211), [`class_score`](../src/tcg/analytics.py#L181) e verificação `AppTest` (0 exceções em BRL/USD, Turma e taxas 15%/0%) | Ranking real de Q1 aguarda a segunda data de coleta (03/12) |
+| 7 | Dashboard | Cumprido | [Painéis Streamlit](../dashboard/app.py#L59), [aviso de 0 unidades](../dashboard/app.py#L211), [`class_score`](../src/tcg/analytics.py#L181) e verificação `AppTest` (0 exceções em BRL/USD, Turma e taxas 15%/0%) | Q1 verificado em BRL e USD com 65 combinações de carta e acabamento em 02–03/12 |
 | 8 | Testes | Cumprido | `uv run --locked pytest -q -m 'not docker' --cov=src --cov-fail-under=80` (30 aprovados, 87,85% de cobertura), 1 teste de integração MinIO em job separado ([testes.yml](../.github/workflows/testes.yml#L19)) e [bancada Aula 07](../aula_07_testes/evidencia_bancada.md) | — |
-| 9 | Rastreabilidade | Cumprido | [Matriz](rastreabilidade.md) com os 15 requisitos (ID + texto), todos os 31 testes coletados por `pytest --collect-only -q`, zero módulos de `src/` sem vínculo e as três listas obrigatórias da §11.2 | Atualizar os dois itens `parcial` (`RF-06` e `RNF-02`) após o disparo agendado de 03/12 |
+| 9 | Rastreabilidade | Cumprido | [Matriz](rastreabilidade.md) com os 15 requisitos (ID + texto), todos os 31 testes coletados por `pytest --collect-only -q`, zero módulos de `src/` sem vínculo e as três listas obrigatórias da §11.2 | Confirmar uma execução automática para concluir `RNF-02` |
 | 10 | Ordem SDD | Cumprido | Commits `c523f35` e `af2ea0d` precedem o código original; `a517353` precede `fbc013d`; `766b8ea` precede `a7c6f6e`, `9928545` e `7f26985`; `7425f2f` especifica a janela do placar antes da implementação em `0600941` | — |
 | 11 | Segredos | Cumprido | [.gitignore](../.gitignore), `git ls-files` sem `.env` e varredura de `git log -p --all` com 0 ocorrências de chaves/senhas | Repetir a varredura antes do envio final em 12/12 |
 | 12 | Lacunas da série | Cumprido | [README](../README.md#L60) declara início em 02/12/2026 e ausência de coleta diária no bruto entre 24/10 e 01/12 | Registrar qualquer falha futura com data e motivo |
@@ -37,9 +37,26 @@ PTAX publicada e verificou o placar com datas em comum e CDI pendente.
 - O backup dos cinco objetos brutos foi atualizado e as cópias dos dois
   Parquets anteriores à correção foram guardadas fora do repositório.
 
+## Verificação de 03/12
+
+- O GitHub Actions não registrou o disparo agendado de 17h27 BRT. A
+  recuperação manual usou o JSON servido pelo TCGCSV com `Last-Modified`
+  de 03/12 às 20h03 UTC. Os cinco objetos brutos de TWM foram validados
+  antes da gravação e o backup passou a conter dez objetos.
+- A silver recebeu 408 preços em 03/12 (816 nas duas datas, sem
+  quarentena). A partição de preços e os seis Parquets gold de 03/12
+  foram gravados em novas chaves e conferidos por leitura no RustFS.
+- O dashboard abriu em BRL e USD com 65 combinações elegíveis no Q1.
+  Greninja ex Holofoil passou de US$ 233,32 (R$ 1.304,54) para US$ 235,54
+  (R$ 1.320,56), com PTAX de venda de 5,6065 em 03/12. Os 30 testes
+  locais passaram com 87,85% de cobertura.
+- A resposta oficial do CDI continha dados até 02/12. A carteira de 03/12
+  aparece como provisória no dashboard local. A atualização manual das
+  tabelas canônicas compartilhadas depende de autorização do aluno.
+
 ## Pendências em ordem de impacto
 
-1. **Confirmar coleta automática de 03/12:** validar o primeiro disparo agendado no GitHub Actions às 20h27 UTC e conferir Q1, Q2, Q3 e carteiras com duas datas reais.
+1. **Confirmar a agenda:** verificar o próximo disparo no GitHub Actions e a publicação após a chegada do CDI de 03/12.
 2. **Mentoria em 05/12:** demonstrar os três passos de [pendencias_aula08.md](pendencias_aula08.md) e alinhar as dúvidas registradas (0 unidades em `selado`/`cesta_raras` e CDI de 11/12 no sábado 12/12).
 3. **Fechamento em 12/12:** atualizar o backup local do bruto, declarar eventuais lacunas no README, repetir a busca de segredos e atualizar esta auditoria e a matriz.
 
