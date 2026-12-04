@@ -39,7 +39,7 @@ automaticamente no GitHub Actions.
 ## Job e histórico
 
 [Coleta diária](https://github.com/mattusi/mackenzie-twilight-masquerade/actions/workflows/coleta.yml)
-às **17h27 de Brasília (20h27 UTC)** até **12/12/2026**. O TCGCSV publica
+às **20h27 de Brasília (23h27 UTC)** até **12/12/2026**. O TCGCSV publica
 uma fotografia por dia. O job confere a data do cabeçalho HTTP, guarda
 os bytes originais, repete falhas transitórias e retoma chaves faltantes.
 O lote pendente é validado por inteiro antes da primeira escrita. A

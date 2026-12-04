@@ -2,7 +2,7 @@ name: Coleta diária TWM
 
 on:
   schedule:
-    - cron: '27 20 2-12 12 *'
+    - cron: '27 23 2-12 12 *' # 20h27 no horário de Brasília
     - cron: '15 1 13 12 *' # 12/12 às 22h15 no horário de Brasília
   workflow_dispatch:
     inputs:
